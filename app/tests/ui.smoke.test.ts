@@ -1,0 +1,95 @@
+// Render smoke tests: every screen must render to HTML without throwing.
+// Runs in Node with minimal browser stubs (server rendering does not run effects).
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { QUESTIONS } from '../src/content';
+import { recordAnswer, recordTest } from '../src/core/session';
+import { defaultState } from '../src/core/storage';
+import type { AppState } from '../src/core/types';
+
+const store = new Map<string, string>();
+const g = globalThis as unknown as Record<string, unknown>;
+g.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
+g.window = { location: { hash: '' }, addEventListener() {}, removeEventListener() {}, scrollTo() {} };
+
+function seed(tourSeen = true): AppState {
+  let s: AppState = { ...defaultState(), profile: { nickname: 'MathFox', grade: 11, targetScore: 1500, dailyMinutes: 30, createdAt: new Date().toISOString() } };
+  s = { ...s, settings: { ...s.settings, tourSeen } };
+  for (const q of QUESTIONS.slice(0, 14)) s = recordAnswer(s, { question: q, correct: q.difficulty < 3, hintsUsed: 0, seconds: 40 });
+  return recordTest(s, { kind: 'checkpoint', stage: 1, correct: 9, total: 10, passed: true });
+}
+
+async function render(hash: string, state: AppState | null) {
+  store.clear();
+  if (state) store.set('sat-ascend:state', JSON.stringify(state));
+  (g.window as { location: { hash: string } }).location.hash = hash;
+  const { AppProvider } = await import('../src/ui/store');
+  const { App } = await import('../src/ui/App');
+  return renderToString(createElement(AppProvider, null, createElement(App)));
+}
+
+describe('screens render', () => {
+  beforeEach(() => store.clear());
+
+  it('onboarding when there is no profile', async () => {
+    expect(await render('', null)).toContain('Set up your climb');
+  });
+  it('home leads with one start button and a pacing note', async () => {
+    const html = await render('#/home', seed());
+    expect(html).toContain('start-btn');
+    expect(html).toContain('Grade 11');
+    expect(html).not.toContain('How SAT Ascend works');
+  });
+  it('home shows the walkthrough on first run only', async () => {
+    expect(await render('#/home', seed(false))).toContain('How SAT Ascend works');
+  });
+  it('course, practice, tests, settings', async () => {
+    expect(await render('#/course', seed())).toContain('Course map');
+    expect(await render('#/practice-hub', seed())).toContain('Spaced review');
+    expect(await render('#/tests', seed())).toContain('History');
+    const settings = await render('#/settings', seed());
+    expect(settings).toContain('Import progress');
+    expect(settings).toContain('Larger text');
+    expect(settings).toContain('Share progress');
+    for (const name of ['Trail', 'Ocean', 'Forest', 'Berry', 'Sunrise', 'Night hike']) expect(settings).toContain(name);
+  });
+  it('progress lists badges, with earned ones unlocked', async () => {
+    const html = await render('#/progress', seed());
+    expect(html).toContain('Badges');
+    expect(html).toContain('Stage 1 cleared');
+    expect(html).toContain('badge earned');
+  });
+  it('a lesson opens on step 1 of 6', async () => {
+    const html = await render('#/lesson/m-lin-eq', seed());
+    expect(html).toContain('Linear Equations in One Variable');
+    expect(html).toMatch(/Step <!-- -->1<!-- --> of <!-- -->6|Step 1 of 6/);
+  });
+  it('an unknown lesson id shows a way back', async () => {
+    expect(await render('#/lesson/does-not-exist', seed())).toContain('Lesson not found');
+  });
+});
+
+describe('question player renders', () => {
+  async function player(mode: 'learn' | 'test') {
+    store.clear();
+    store.set('sat-ascend:state', JSON.stringify(seed()));
+    const { AppProvider } = await import('../src/ui/store');
+    const { QuestionPlayer } = await import('../src/ui/components/QuestionPlayer');
+    const questions = [QUESTIONS.find((q) => q.type === 'mcq')!, QUESTIONS.find((q) => q.type === 'spr')!];
+    return renderToString(createElement(AppProvider, null, createElement(QuestionPlayer, { title: 'T', questions, mode, timeLimitSec: mode === 'test' ? 120 : undefined, onFinish() {}, onExit() {} })));
+  }
+  it('learn mode offers hints and a check button, no navigator', async () => {
+    const html = await player('learn');
+    expect(html).toContain('Check answer');
+    expect(html).toContain('Hint');
+    expect(html).not.toContain('qnav');
+  });
+  it('test mode offers the navigator, flagging and back, no hints', async () => {
+    const html = await player('test');
+    expect(html).toContain('qnav');
+    expect(html).toContain('Flag for review');
+    expect(html).toContain('Back');
+    expect(html).not.toContain('Hint (');
+  });
+});

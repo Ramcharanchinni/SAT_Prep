@@ -1,0 +1,12 @@
+{
+  "name": "sat-ascend-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Optional progress server for SAT Ascend. Stores student progress in SQLite (open source, built into Node.js).",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "test": "node --test"
+  }
+}

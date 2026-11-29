@@ -1,0 +1,11 @@
+{
+  "name": "sat-prep",
+  "private": true,
+  "description": "SAT Ascend: student app (app/) and optional class server (server/).",
+  "scripts": {
+    "ci": "npm run ci:app && npm run ci:server",
+    "ci:app": "npm --prefix app run typecheck && npm --prefix app test && npm --prefix app run build",
+    "ci:server": "npm --prefix server test",
+    "start": "npm --prefix app run build && npm --prefix server start"
+  }
+}

@@ -1,0 +1,317 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Question } from '../../core/types';
+import { canRevealSolution, feedbackMessage, isBreakDue, isRapidGuessing, isSprCorrect, normalizeSpr, validateSpr } from '../../core/guardrails';
+import { recordAnswer } from '../../core/session';
+import { skillById } from '../../content';
+import { useApp } from '../store';
+import { Modal, Multiline, Pill } from './Bits';
+import { Icon } from './Icon';
+
+export interface PlayerResult { question: Question; response: string; correct: boolean; hintsUsed: number; seconds: number; }
+
+interface Props {
+  title: string;
+  questions: Question[];
+  /**
+   * learn: one question at a time with hints, instant feedback and explanations.
+   * test: no help until the end, optional timer, and free movement between questions
+   *       (back, skip, flag for review) like the real digital SAT.
+   */
+  mode: 'learn' | 'test';
+  timeLimitSec?: number;
+  onFinish: (results: PlayerResult[]) => void;
+  onExit: () => void;
+}
+
+const LETTERS = ['A', 'B', 'C', 'D'];
+
+function responseOf(q: Question, selected: number | null, spr: string): string {
+  return q.type === 'mcq' ? (selected === null ? '' : String(selected)) : normalizeSpr(spr);
+}
+
+function isRight(q: Question, response: string): boolean {
+  if (response === '') return false;
+  return q.type === 'mcq' ? Number(response) === q.answer : isSprCorrect(response, q.answer);
+}
+
+export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish, onExit }: Props) {
+  const app = useApp();
+  const [idx, setIdx] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [spr, setSpr] = useState('');
+  const [sprError, setSprError] = useState('');
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [submitted, setSubmitted] = useState(false);
+  const [elim, setElim] = useState<Record<number, number[]>>({});
+  const [results, setResults] = useState<PlayerResult[]>([]); // learn mode
+  const [answers, setAnswers] = useState<Record<number, string>>({}); // test mode, by question index
+  const [flagged, setFlagged] = useState<number[]>([]);
+  const [remaining, setRemaining] = useState(timeLimitSec ?? 0);
+  const [snoozeUntil, setSnoozeUntil] = useState(0); // session minutes
+  const [dialog, setDialog] = useState<'exit' | 'submit' | null>(null);
+  const started = useRef(Date.now());
+  const spent = useRef<Record<number, number>>({}); // seconds per question index (test mode)
+  const finished = useRef(false);
+  // Latest values for the timer callback, which must not capture a stale render.
+  const live = useRef({ idx, selected, spr, answers });
+  live.current = { idx, selected, spr, answers };
+  const q = questions[idx];
+  const skill = q ? skillById.get(q.skillId) : undefined;
+  const isTest = mode === 'test';
+
+  // Exam timer (test mode). When it hits zero, submit whatever has been answered.
+  useEffect(() => {
+    if (!timeLimitSec) return;
+    const t = setInterval(() => setRemaining((r) => r - 1), 1000);
+    return () => clearInterval(t);
+  }, [timeLimitSec]);
+  useEffect(() => {
+    if (!timeLimitSec || remaining > 0) return;
+    const l = live.current;
+    addTime(l.idx);
+    finishTest({ ...l.answers, [l.idx]: responseOf(questions[l.idx], l.selected, l.spr) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remaining]);
+
+  const isCorrect = useMemo(() => (q ? isRight(q, responseOf(q, selected, spr)) : false), [q, selected, spr]);
+
+  if (!q) return null;
+
+  function addTime(i: number) {
+    spent.current[i] = (spent.current[i] ?? 0) + (Date.now() - started.current) / 1000;
+    started.current = Date.now();
+  }
+
+  /** Shows question i, restoring any saved answer (test mode). */
+  function show(i: number, saved: Record<number, string>) {
+    const nq = questions[i];
+    const r = saved[i] ?? '';
+    started.current = Date.now();
+    setSelected(nq.type === 'mcq' && r !== '' ? Number(r) : null);
+    setSpr(nq.type === 'spr' ? r : '');
+    setSprError(''); setHintsUsed(0); setSubmitted(false);
+    setIdx(i);
+  }
+
+  // ---------- learn mode ----------
+  function check() {
+    if (q.type === 'spr') {
+      const v = validateSpr(spr);
+      if (!v.ok) { setSprError(v.error); return; }
+    } else if (selected === null) return;
+    const seconds = (Date.now() - started.current) / 1000;
+    setResults([...results, { question: q, response: responseOf(q, selected, spr), correct: isCorrect, hintsUsed, seconds }]);
+    app.addSessionSeconds(seconds);
+    app.update((s) => recordAnswer(s, { question: q, correct: isCorrect, hintsUsed, seconds }));
+    setSubmitted(true);
+  }
+
+  function nextLearn() {
+    if (idx + 1 < questions.length) show(idx + 1, {});
+    else onFinish(results);
+  }
+
+  // ---------- test mode ----------
+  /** Saves the current answer. Returns null when a typed answer is not a valid grid-in entry. */
+  function stash(): Record<number, string> | null {
+    const resp = responseOf(q, selected, spr);
+    if (q.type === 'spr' && resp !== '') {
+      const v = validateSpr(spr);
+      if (!v.ok) { setSprError(v.error); return null; }
+    }
+    addTime(idx);
+    const merged = { ...answers, [idx]: resp };
+    setAnswers(merged);
+    return merged;
+  }
+
+  function jump(i: number) {
+    if (i === idx || i < 0 || i >= questions.length) return;
+    const merged = stash();
+    if (merged) show(i, merged);
+  }
+
+  function trySubmit() {
+    const merged = stash();
+    if (!merged) return;
+    const open = questions.filter((_, i) => !merged[i]).length;
+    if (open || flagged.length) setDialog('submit');
+    else finishTest(merged);
+  }
+
+  function finishTest(saved: Record<number, string>) {
+    if (finished.current) return;
+    finished.current = true;
+    // Unanswered questions count as incorrect so scoring stays honest, but only answered ones train the model.
+    const all: PlayerResult[] = questions.map((x, i) => {
+      const response = saved[i] ?? '';
+      return { question: x, response, correct: isRight(x, response), hintsUsed: 0, seconds: spent.current[i] ?? 0 };
+    });
+    const answered = all.filter((r) => r.response !== '');
+    app.addSessionSeconds(answered.reduce((a, r) => a + r.seconds, 0));
+    app.update((s) => answered.reduce((acc, r) => recordAnswer(acc, { question: r.question, correct: r.correct, hintsUsed: 0, seconds: r.seconds }), s));
+    onFinish(all);
+  }
+
+  const toggleFlag = () => setFlagged((f) => (f.includes(idx) ? f.filter((x) => x !== idx) : [...f, idx]));
+  const eliminated = new Set(elim[idx] ?? []);
+  const toggleElim = (i: number) => setElim((e) => {
+    const cur = e[idx] ?? [];
+    return { ...e, [idx]: cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i] };
+  });
+
+  const recentAttempts = app.state.attempts.slice(-4);
+  const guessing = !isTest && isRapidGuessing(recentAttempts);
+  const breakDue = !isTest && isBreakDue(app.sessionMinutes, app.state.settings) && app.sessionMinutes >= snoozeUntil;
+  const showSolution = submitted && canRevealSolution(submitted, hintsUsed, q.hints.length);
+  const mm = Math.max(0, Math.floor(remaining / 60));
+  const ss = String(Math.max(0, remaining % 60)).padStart(2, '0');
+  const last = idx + 1 >= questions.length;
+  const hasAnswer = (i: number) => (i === idx ? responseOf(q, selected, spr) !== '' : !!answers[i]);
+  const openCount = questions.filter((_, i) => !hasAnswer(i)).length;
+  const progress = isTest ? questions.filter((_, i) => hasAnswer(i)).length / questions.length : (idx + (submitted ? 1 : 0)) / questions.length;
+
+  return (
+    <div className="player">
+      <div className="player-head">
+        <button className="ghost" onClick={() => setDialog('exit')}><Icon name="cross" size={16} /> Exit</button>
+        <div className="player-title">{title}</div>
+        <div className="row gap">
+          {timeLimitSec ? <Pill tone={remaining < 60 ? 'bad' : 'neutral'}><Icon name="stopwatch" size={14} /> {mm}:{ss}</Pill> : null}
+          <Pill>{idx + 1} / {questions.length}</Pill>
+        </div>
+      </div>
+      <div className="bar thin"><div className="bar-fill good" style={{ width: `${progress * 100}%` }} /></div>
+
+      {isTest && (
+        <nav className="qnav" aria-label="Questions in this test">
+          {questions.map((_, i) => {
+            const answered = hasAnswer(i);
+            const flag = flagged.includes(i);
+            return (
+              <button key={i} className={`qnav-item ${i === idx ? 'cur' : ''} ${answered ? 'answered' : ''} ${flag ? 'flag' : ''}`}
+                aria-current={i === idx} aria-label={`Question ${i + 1}${answered ? ', answered' : ', not answered'}${flag ? ', flagged' : ''}`}
+                onClick={() => jump(i)}>
+                {i + 1}{flag && <span className="qnav-flag"><Icon name="flag" size={12} /></span>}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {guessing && !submitted && (
+        <div className="banner warn"><Icon name="warn" /> You're answering very quickly. Slow down and read every choice. Accuracy beats speed while you're learning.</div>
+      )}
+
+      <div className={`q-layout ${q.passage ? 'split' : ''}`}>
+        {q.passage && <div className="passage"><Multiline text={q.passage} /></div>}
+        <div className="q-main">
+          <div className="row gap wrap">
+            {skill && <Pill tone="brand">{skill.name}</Pill>}
+            <Pill>Level {q.difficulty}</Pill>
+            {isTest && flagged.includes(idx) && <Pill tone="warn"><Icon name="flag" size={14} /> Flagged</Pill>}
+          </div>
+          <h3 className="prompt">{q.prompt}</h3>
+
+          {q.type === 'mcq' ? (
+            <div className="choices">
+              {q.choices.map((c, i) => {
+                const state = submitted ? (i === q.answer ? 'right' : i === selected ? 'wrong' : '') : selected === i ? 'sel' : '';
+                return (
+                  <div key={i} className={`choice-row ${eliminated.has(i) ? 'elim' : ''}`}>
+                    <button className={`choice ${state}`} disabled={submitted} onClick={() => setSelected(isTest && selected === i ? null : i)} aria-pressed={selected === i}>
+                      <span className="letter">{LETTERS[i]}</span><span>{c}</span>
+                    </button>
+                    {!submitted && <button className="elim-btn" title="Cross out this choice" aria-label={`${eliminated.has(i) ? 'Restore' : 'Cross out'} choice ${LETTERS[i]}`} onClick={() => toggleElim(i)}>{eliminated.has(i) ? 'undo' : <Icon name="cross" size={16} />}</button>}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="spr">
+              <label htmlFor="spr">Your answer (grid-in)</label>
+              <input id="spr" inputMode="decimal" autoComplete="off" value={spr} disabled={submitted} maxLength={7}
+                onChange={(e) => { setSpr(e.target.value); setSprError(''); }}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !submitted) { if (!isTest) check(); else if (last) trySubmit(); else jump(idx + 1); } }}
+                placeholder="e.g. 14, 2.5, 3/4, -7" />
+              {sprError && <div className="err" role="alert">{sprError}</div>}
+              <div className="muted small">Fractions and decimals are both accepted. Do not type units or %.</div>
+            </div>
+          )}
+
+          {!isTest && !submitted && q.hints.slice(0, hintsUsed).map((h, i) => (
+            <div key={i} className="hint"><Icon name="bulb" size={18} /> Hint {i + 1}: {h}</div>
+          ))}
+
+          {submitted && (
+            <div className={`feedback ${isCorrect ? 'ok pop' : 'no'}`} role="status">
+              <strong>{feedbackMessage(isCorrect, idx + q.id.length)}</strong>
+              {!isCorrect && q.type === 'spr' && <div>Correct answer: <b>{q.answer[0]}</b></div>}
+              {!isCorrect && q.type === 'mcq' && selected !== null && q.whyWrong?.[selected] && (
+                <div className="why">Why {LETTERS[selected]} is wrong: {q.whyWrong[selected]}</div>
+              )}
+            </div>
+          )}
+          {showSolution && (
+            <div className="explain">
+              <h4>Step-by-step explanation</h4>
+              <p>{q.explanation}</p>
+              {skill && !isCorrect && <p className="muted small">Review the <b>{skill.name}</b> lesson for the full strategy and common traps.</p>}
+            </div>
+          )}
+
+          {isTest ? (
+            <div className="row gap between wrap actions">
+              <button className={flagged.includes(idx) ? 'secondary' : 'ghost'} onClick={toggleFlag} aria-pressed={flagged.includes(idx)}>
+                <Icon name="flag" size={18} /> {flagged.includes(idx) ? 'Flagged' : 'Flag for review'}
+              </button>
+              <div className="row gap">
+                <button className="secondary" disabled={idx === 0} onClick={() => jump(idx - 1)}>← Back</button>
+                {last
+                  ? <button className="primary" onClick={trySubmit}>Submit</button>
+                  : <button className="primary" onClick={() => jump(idx + 1)}>Next →</button>}
+              </div>
+            </div>
+          ) : (
+            <div className="row gap end actions">
+              {!submitted && hintsUsed < q.hints.length && (
+                <button className="secondary" onClick={() => setHintsUsed(hintsUsed + 1)}>Hint ({q.hints.length - hintsUsed} left)</button>
+              )}
+              {!submitted
+                ? <button className="primary" onClick={check} disabled={q.type === 'mcq' ? selected === null : !spr.trim()}>Check answer</button>
+                : <button className="primary" onClick={nextLearn}>{last ? 'Finish' : 'Next question →'}</button>}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {dialog === 'exit' && (
+        <Modal title="Leave this session?" actions={<>
+          <button className="secondary" onClick={() => setDialog(null)}>Keep going</button>
+          <button className="primary" onClick={onExit}>Leave</button>
+        </>}>
+          <p>{isTest ? 'This test will not be scored if you leave now. You can start a fresh one any time.' : 'The questions you already answered are saved.'}</p>
+        </Modal>
+      )}
+
+      {dialog === 'submit' && (
+        <Modal title="Ready to submit?" actions={<>
+          <button className="secondary" onClick={() => setDialog(null)}>Go back and check</button>
+          <button className="primary" onClick={() => finishTest(answers)}>Submit anyway</button>
+        </>}>
+          {openCount > 0 && <p>You have <b>{openCount}</b> unanswered question{openCount === 1 ? '' : 's'}. There is no penalty for guessing, so answer every one.</p>}
+          {flagged.length > 0 && <p>You flagged <b>{flagged.length}</b> question{flagged.length === 1 ? '' : 's'} to look at again.</p>}
+        </Modal>
+      )}
+
+      {breakDue && !dialog && (
+        <Modal title="Time for a brain break" actions={<>
+          <button className="secondary" onClick={() => setSnoozeUntil(app.sessionMinutes + 5)}>5 more minutes</button>
+          <button className="primary" onClick={() => { app.resetSession(); onExit(); }}>Take a break</button>
+        </>}>
+          <p>You've been studying for {Math.round(app.sessionMinutes)} minutes. Short breaks improve memory. Stand up, stretch, drink some water and come back in 5–10 minutes.</p>
+        </Modal>
+      )}
+    </div>
+  );
+}
