@@ -1,12 +1,13 @@
 # SAT Ascend architecture
 
-This document explains how SAT Ascend is built and why it is built that way. It is written for a developer who is new to the code. It describes the code as it stood on 2026-11-28, after the redesign of the interface and the fixes listed at the end of [section 11](#11-known-limits).
+This document explains how SAT Ascend is built and why it is built that way. It is written for a developer who is new to the code. It describes the code as it stood on 2026-12-01, after accounts and the delivery pipeline were added.
 
-Three companion documents go deeper on one topic each:
+Four companion documents go deeper on one topic each:
 
 - [LEARNING-ENGINE.md](LEARNING-ENGINE.md): every learning rule and the numbers behind it.
 - [CONTENT.md](CONTENT.md): how to write lessons, questions and content packs.
 - [SERVER.md](SERVER.md): how to run the class server, plus its full API reference.
+- [DEPLOYMENT.md](DEPLOYMENT.md): how to publish the app on the internet, with sign-in.
 
 ## Contents
 
@@ -14,7 +15,7 @@ Three companion documents go deeper on one topic each:
 2. [Design principles](#2-design-principles)
 3. [The student app](#3-the-student-app)
 4. [Content delivery](#4-content-delivery)
-5. [Progress sharing](#5-progress-sharing)
+5. [Progress sharing and accounts](#5-progress-sharing-and-accounts)
 6. [The class server](#6-the-class-server)
 7. [Security and privacy](#7-security-and-privacy)
 8. [Testing](#8-testing)
@@ -25,7 +26,7 @@ Three companion documents go deeper on one topic each:
 
 ## 1. The system at a glance
 
-SAT Ascend has two programs. The **student app** runs entirely in the browser and is complete by itself. The **class server** is optional: it stores a copy of the progress of students who choose to share it.
+SAT Ascend has two programs. The **student app** runs entirely in the browser and is complete by itself. The **class server** is optional: it stores a copy of students' progress, either for those who choose to share it or, when it is set up with sign-in, for every account.
 
 ```mermaid
 flowchart LR
@@ -53,24 +54,25 @@ flowchart LR
   end
   sw -. "saves a copy of" .-> files
   ui -- "downloads new questions" --> packs
-  ui -- "only if the student opts in" --> api
+  ui -- "if the student opts in, or is signed in" --> api
 ```
 
-The app can be deployed in two ways:
+The app can be deployed in three ways:
 
 | Deployment | What serves the app | What students get |
 | --- | --- | --- |
 | **Static only** | Any static file host. Upload `app/dist`. | The full course, saved on their device. No sharing: the app looks for a class server, finds none and hides the sharing controls. |
 | **With the class server** | The class server serves `app/dist` itself, along with the API and the teacher dashboard, all from one address. | Everything above, plus opt-in sharing with a teacher and moving progress between devices with a sync code. |
+| **With the class server and login** | The same server, started with `SAT_REQUIRE_LOGIN=1`. This is the set-up for the public internet; [DEPLOYMENT.md](DEPLOYMENT.md) covers it. | The app opens on a sign-in screen. Progress is saved to the student's account and follows them to any device. |
 
-In both cases content packs are plain files that sit beside the app, in `content/`.
+In every case content packs are plain files that sit beside the app, in `content/`.
 
 ## 2. Design principles
 
 These ideas explain most of the choices in the code.
 
 1. **Local first.** The student's device holds the only required copy of their progress. The app never waits on a network call to teach, practise or save. Every network feature (new questions, sharing) fails quietly and leaves the app working.
-2. **Private by default.** Students are minors. The app asks for a nickname, a grade, a target score and a daily goal, and nothing else. It rejects nicknames that look like an email address or a phone number. Nothing leaves the device until the student turns sharing on.
+2. **Private by default.** Students are minors. The app asks for a nickname, a grade, a target score and a daily goal, and nothing else. It rejects nicknames that look like an email address or a phone number. Nothing leaves the device until the student turns sharing on. Where the person running the server has turned sign-in on, an account is a username and a password, with no email address.
 3. **Learning rules are pure functions.** Everything that decides what a student sees or how they are scored lives in [app/src/core/](../app/src/core/) as functions of plain data. They take the current state and return a new one. That makes each rule easy to test, and the same on every device.
 4. **Content is data.** Lessons and questions are typed data, checked by tests. New questions can be delivered as JSON files without changing the program.
 5. **Nothing a client sends is trusted.** The server validates and bounds every field, and recounts facts from the data instead of accepting totals. The app treats content packs the same way.
@@ -113,6 +115,7 @@ The core touches the browser in exactly one way: [storage.ts](../app/src/core/st
 | [contentPack.ts](../app/src/core/contentPack.ts) | Validates content packs and their manifest. |
 | [storage.ts](../app/src/core/storage.ts) | Load, save, migrate, import and clear the saved state. Day keys and streaks. |
 | [sync.ts](../app/src/core/sync.ts) | Builds the summary sent to the class server; parses and formats sync codes. Pure functions only. |
+| [account.ts](../app/src/core/account.ts) | The username and password rules, and which progress a device shows after a sign-in. Pure functions only. |
 | [themes.ts](../app/src/core/themes.ts) | The list of colour themes and the mapping from older saved names. |
 
 The rules inside these files, with their numbers, are documented in [LEARNING-ENGINE.md](LEARNING-ENGINE.md).
@@ -159,9 +162,9 @@ sequenceDiagram
 Two effects in the store react to every state change:
 
 1. The first **saves** the state to `localStorage`, then **finds celebrations** by comparing the state before and after (a stage unlocked, a skill mastered, the daily goal reached, a badge earned) and queues them as toasts. Creating the profile and replacing the whole state (import, restore, delete) never celebrate.
-2. The second, active only while sharing is on, **schedules an upload**. It is described in [section 5](#5-progress-sharing).
+2. The second, active only while sharing is on or a student is signed in, **schedules an upload**. It is described in [section 5](#5-progress-sharing-and-accounts).
 
-The store also owns the things that are not part of `AppState`: the current route, the queue of celebrations, the minutes studied in this sitting (which drives the break reminder), the status of content packs and the status of sharing. None of these is saved.
+The store also owns the things that are not part of `AppState`: the current route, the queue of celebrations, the minutes studied in this sitting (which drives the break reminder), the status of content packs, the status of sharing, what kind of server is beside the app, and who is signed in. Of these, only the last two are remembered between visits, under their own storage keys.
 
 ### 3.4 Navigation
 
@@ -185,7 +188,9 @@ Browsing screens have a URL hash so the browser's Back button and bookmarks work
 
 Each navigation increments a counter, `routeKey`, which is used as the React key for `Session` and `Mock`. That forces a fresh component, and so a fresh set of questions, each time one is opened.
 
-Until a profile exists, the app shows [Onboarding](../app/src/ui/screens/Onboarding.tsx) whatever the route is. The one exception is the placement check, which starts in the same instant the profile is created.
+Two screens come before any route. When the server beside the app expects sign-in and nobody is signed in, the app shows [Login](../app/src/ui/screens/Login.tsx). Then, until a profile exists, it shows [Onboarding](../app/src/ui/screens/Onboarding.tsx). The one exception is the placement check, which starts in the same instant the profile is created.
+
+On a device's first visit the app does not yet know whether the server expects sign-in, so it shows a plain loading screen until the server answers or two and a half seconds pass. The answer is remembered, so later visits, including offline ones, start at once.
 
 All question answering goes through one component, [QuestionPlayer](../app/src/ui/components/QuestionPlayer.tsx), in one of two modes:
 
@@ -202,7 +207,9 @@ In both modes a student can cross out choices they have ruled out. While a sessi
 | --- | --- | --- |
 | `sat-ascend:state` | `localStorage` | The whole `AppState` as JSON. |
 | `sat-ascend:state:corrupt-backup` | `localStorage` | The raw text of a saved state that could not be read, kept so progress is not silently destroyed. |
-| `sat-ascend:sync` | `localStorage` | The sharing identity: a random id and a secret token. Exists only after sharing has been turned on once. |
+| `sat-ascend:sync` | `localStorage` | The sharing identity: a random id and a secret token. Exists only after sharing has been turned on once. For a signed-in student it holds their id and this device's session token instead. |
+| `sat-ascend:account` | `localStorage` | The username of the student signed in on this device. Never the password. |
+| `sat-ascend:server` | `localStorage` | What the server beside the app last said it was: present or not, and whether it expects sign-in. |
 | `sat-ascend:content-seen` | `localStorage` | Ids of content packs this device has already announced, so the "new questions" notice appears once per pack. |
 | `sat-ascend:teacher-key` | `sessionStorage` | Teacher dashboard only: the teacher key, until the tab is closed. |
 
@@ -324,7 +331,11 @@ Points that matter:
 
 The authoring side of this is covered in [CONTENT.md](CONTENT.md).
 
-## 5. Progress sharing
+## 5. Progress sharing and accounts
+
+A copy of a student's progress reaches the class server in one of two ways, and the person who runs the server chooses which. Without login, each student may opt in to **sharing**. With login, every student has an **account**. The upload itself is the same in both; what differs is how a device proves which student it is.
+
+### 5.1 Sharing, without login
 
 Sharing is off by default and is offered only when a class server answers at `api/health` beside the app.
 
@@ -359,16 +370,63 @@ How it behaves:
 - **Conflicts.** There is no merging. Whichever device uploads last overwrites the server copy. Two devices used at the same time will overwrite each other.
 - **Deleting.** A student can delete their server copy from Settings. *Delete all data* removes the server copy first and stops, with a message, if the server cannot be reached, so "delete all" really means all.
 
+### 5.2 Accounts, with login
+
+When the server is started with `SAT_REQUIRE_LOGIN=1`, its health answer says so, and the app shows the sign-in screen until a student is signed in. Sharing and sync codes are not offered.
+
+**What an account is.** A username, a password and a recovery code. There is no email address, because students are minors; the cost is that a password cannot be reset by email. The recovery code, shown once at sign-up, lets a student reset it themselves, and a teacher can issue a temporary password from the dashboard.
+
+**Sessions.** Signing in returns the student's id and a random 256-bit session token for that device. The app keeps the pair where the sharing identity is kept, so everything in section 5.1 about uploading works unchanged: a session token is used exactly as a device token is. The password is never kept on the device.
+
+```mermaid
+sequenceDiagram
+  participant D1 as First device
+  participant S as Class server
+  participant D2 as Second device
+  D1->>S: POST /api/auth/register (username, password)
+  S->>S: hash the password with scrypt, make a recovery code, open a session
+  S-->>D1: id, session token, recovery code (shown once)
+  D1->>S: PUT /api/students/ID with the session token
+  Note over D1,S: Every later change is sent the same way
+  D2->>S: POST /api/auth/login (username, password)
+  S-->>D2: id and a session token of its own
+  D2->>S: GET /api/students/ID
+  S-->>D2: the saved state
+  D2->>D2: decide which progress to keep (core/account.ts)
+```
+
+**Which progress a device shows after sign-in** is decided by one pure function, `stateAfterSignIn` in [core/account.ts](../app/src/core/account.ts):
+
+| Situation | The device then holds |
+| --- | --- |
+| The student who was last signed in here signs back in | What is on the device. It may include work that never reached the server. |
+| Anyone else signs in, and their account has saved progress | The account's progress. |
+| A new account, on a device no account has used | What is on the device. This is how a student who started without an account keeps their work. |
+| A new account, on a device another account has used | A fresh start, keeping only the theme and text size. One student never inherits another's work. |
+
+**Ending a session.**
+
+- *Sign out* ends the session on the server and clears the student's progress from the device. If the last change has not been saved, the app warns first.
+- A password change ends the student's sessions on other devices. Using a recovery code or a teacher's temporary password ends all of them.
+- A device whose session has ended finds out when its next upload is refused. It then asks the student to sign in again, with the username filled in, and keeps the work that is on it.
+- Sessions unused for 90 days are removed, and a student has at most 10.
+
+**Offline.** A signed-in student keeps working offline, as in every other mode. The app remembers that the server expects sign-in, so a device that is offline still shows the sign-in screen to someone who is not signed in.
+
+The network calls are in [ui/account.ts](../app/src/ui/account.ts), and the screens are [Login](../app/src/ui/screens/Login.tsx) and the account card in [Account.tsx](../app/src/ui/components/Account.tsx).
+
 ## 6. The class server
 
-The server is about 520 lines of JavaScript in four files, with no packages to install. It uses the HTTP server and the SQLite module that ship with Node.js.
+The server is about 850 lines of JavaScript in six files, with no packages to install. It uses the HTTP server, the SQLite module and the cryptography that ship with Node.js.
 
 | File | Responsibility |
 | --- | --- |
 | [index.mjs](../server/src/index.mjs) | Start-up: reads settings from environment variables, creates the data folder and teacher key, opens the database, listens. |
-| [app.mjs](../server/src/app.mjs) | HTTP: routing, authentication, rate limits, security headers, static files, error handling. |
-| [validate.mjs](../server/src/validate.mjs) | Turns an untrusted request body into clean, bounded rows, or throws a message that is safe to return. |
+| [app.mjs](../server/src/app.mjs) | HTTP: routing, authentication, accounts, rate limits, security headers, static files, error handling. |
+| [validate.mjs](../server/src/validate.mjs) | Turns an untrusted request body into clean, bounded rows, or throws a message that is safe to return. Also the username and password rules. |
+| [accounts.mjs](../server/src/accounts.mjs) | Password hashing, recovery codes, temporary passwords and session tokens. No database and no network. |
 | [db.mjs](../server/src/db.mjs) | The schema and every SQL statement, all prepared with bound parameters. |
+| [backup.mjs](../server/src/backup.mjs) | A separate command, `npm run backup`, that writes a complete copy of the database while the server runs. |
 
 `createApp` takes the database and settings as arguments and returns a server without starting it. That is what lets the tests run the real HTTP code against an in-memory database on a random port.
 
@@ -379,20 +437,24 @@ Every API request goes through the same steps:
 1. **Rate limit** by client address. Directly connected, that is the socket's address. Behind a reverse proxy, with `SAT_TRUST_PROXY` set, it is the address the proxy reports, so each student has their own allowance.
 2. **Same-site check**: a request that changes data and carries an `Origin` header must come from the server's own site: its `Host`, or behind a trusted proxy the host name the proxy received.
 3. **Route** by path and method.
-4. **Authenticate**: students with their own token, the dashboard with the teacher key. Secrets are compared in constant time.
+4. **Authenticate**: students with their device token or, with login on, a session token; the dashboard with the teacher key. Secrets are compared in constant time.
 5. **Read the body**, refusing anything that is not JSON or is over 1.5 MB.
 6. **Validate** into rows.
 7. **Write** in a single transaction, then answer in JSON with `Cache-Control: no-store`.
 
 Errors are turned into a JSON body with a plain message. Unexpected errors are logged on the server and answered with a generic message, so internal detail never reaches a client.
 
-The API has three groups of endpoints, specified in full in [SERVER.md](SERVER.md):
+The API has four groups of endpoints, specified in full in [SERVER.md](SERVER.md):
 
 | Endpoint | Who | Purpose |
 | --- | --- | --- |
-| `GET /api/health` | Anyone | Lets the app detect a class server. |
+| `GET /api/health` | Anyone | Lets the app detect a class server, and learn whether it expects sign-in. |
+| `POST /api/auth/register`, `login`, `recover` | Anyone, with login on | Create an account, sign in, or reset a password with a recovery code. Each returns a session. |
+| `POST /api/auth/password`, `logout`; `DELETE /api/auth/account` | A signed-in student | Change the password, sign out, delete the account. |
 | `PUT`, `GET`, `DELETE /api/students/:id` | The student with that id's token | Save, fetch and delete one student's progress. |
-| `GET /api/admin/students`, `GET` and `DELETE /api/admin/students/:id` | The teacher key | List students, see one in detail, delete one. |
+| `GET /api/admin/students`, `GET` and `DELETE /api/admin/students/:id`, `POST …/:id/password` | The teacher key | List students, see one in detail, delete one, issue a temporary password. |
+
+One rule keeps the two kinds of student apart: a record that belongs to an account can be reached only with one of that account's sessions, and with login on a device token is refused everywhere.
 
 Anything that is not under `/api/` is a static file: `/admin` serves the dashboard, and every other path serves the built student app if it exists.
 
@@ -437,16 +499,30 @@ erDiagram
     TEXT day PK
     REAL minutes
   }
+  accounts ||--o| students : "owns, once progress is saved"
+  accounts ||--o{ sessions : "has"
+  accounts {
+    TEXT username PK
+    TEXT student_id "unique; chosen by the server"
+    TEXT password_hash "scrypt, with its salt and cost"
+    TEXT recovery_hash "SHA-256 of the recovery code"
+  }
+  sessions {
+    TEXT token_hash PK "SHA-256 of the session token"
+    TEXT student_id
+    TEXT last_used
+  }
 ```
 
-The diagram shows the main columns; [SERVER.md](SERVER.md) lists them all. Two ideas shape the schema:
+The diagram shows the main columns; [SERVER.md](SERVER.md) lists them all. Three ideas shape the schema:
 
 - **One student, two forms.** `state_json` holds the exact state the app sent, which is what a restore returns. The other columns and the three child tables hold the same data broken out into rows, which is what the dashboard reads. The teacher endpoints never return `state_json` or `token_hash`.
 - **Each upload replaces everything.** Saving a student updates their row, deletes their child rows and inserts new ones, all in one transaction. Deleting a student removes their child rows through `ON DELETE CASCADE`.
+- **Accounts stand apart from progress.** An account exists before its student has saved anything, so `accounts` and `sessions` do not refer to `students`. The server removes a student's account, sessions and progress together, in one transaction. No secret is stored in a form that can be used: passwords are scrypt hashes, and recovery codes and session tokens, which are long and random already, are SHA-256 hashes.
 
 ### 6.3 The teacher dashboard
 
-[server/public/](../server/public/) holds a plain HTML, CSS and JavaScript page with no build step. After the teacher enters the key it shows four summary tiles, a searchable table of students with a status (Not started, Active, Slowing down, Inactive) and, for a selected student, their skills, tests and recent study time. A teacher can delete a student's data from there.
+[server/public/](../server/public/) holds a plain HTML, CSS and JavaScript page with no build step. After the teacher enters the key it shows four summary tiles, a searchable table of students with a status (Not started, Active, Slowing down, Inactive) and, for a selected student, their skills, tests and recent study time. A teacher can delete a student's data from there and, for a student with an account, issue a temporary password.
 
 The page builds every element with `textContent`, never `innerHTML`, so nothing a student typed can run as markup.
 
@@ -454,16 +530,21 @@ The page builds every element with `textContent`, never `innerHTML`, so nothing 
 
 | Concern | Control | Where |
 | --- | --- | --- |
-| Collecting personal data from minors | Nickname only; nicknames that look like an email or phone number are rejected. Checked in the app and again on the server. | [guardrails.ts](../app/src/core/guardrails.ts), [validate.mjs](../server/src/validate.mjs) |
+| Collecting personal data from minors | Nickname only; nicknames that look like an email or phone number are rejected. Accounts need a username and password, never an email address, and usernames are checked the same way. Checked in the app and again on the server. | [guardrails.ts](../app/src/core/guardrails.ts), [account.ts](../app/src/core/account.ts), [validate.mjs](../server/src/validate.mjs) |
 | Data leaving the device without consent | Sharing is off by default, needs an explicit tick, and can be turned off or deleted at any time. | [Sharing.tsx](../app/src/ui/components/Sharing.tsx), [Onboarding.tsx](../app/src/ui/screens/Onboarding.tsx) |
-| One student reading or changing another's progress | Ids are random UUIDs and each needs its own 256-bit token. Only the token's hash is stored; comparison is constant time. | [app.mjs](../server/src/app.mjs) |
+| One student reading or changing another's progress | Ids are random UUIDs and each needs its own 256-bit token. Only the token's hash is stored; comparison is constant time. A record that belongs to an account accepts that account's sessions only. | [app.mjs](../server/src/app.mjs) |
+| Stolen password database | Passwords are stored as scrypt hashes, each with its own random salt. Recovery codes and session tokens are stored as SHA-256 hashes. Teacher endpoints never select any of them. | [accounts.mjs](../server/src/accounts.mjs), [db.mjs](../server/src/db.mjs) |
+| Guessing passwords | Wrong tries are limited per address (20 a minute) and per username (10 in 15 minutes). An unknown username is checked against a decoy hash, so it takes as long as a wrong password and gets the same message. | [app.mjs](../server/src/app.mjs) |
+| A lost or shared device | Signing out clears the student's progress from the device. A password change or reset ends the sessions on other devices. Sessions unused for 90 days are removed. | [store.tsx](../app/src/ui/store.tsx), [app.mjs](../server/src/app.mjs) |
+| Passwords sent without encryption | The server warns at start-up when login is on, it is reachable from other machines and no HTTPS proxy has been declared. It cannot enforce HTTPS itself. | [index.mjs](../server/src/index.mjs) |
+| Running as the administrator in a container | The container starts as root only to make the data folder writable, then runs the server as an unprivileged user. The pipeline checks this. | [entrypoint.sh](../deploy/entrypoint.sh) |
 | Access to the whole class | A teacher key of at least 16 characters, compared in constant time. After 30 wrong keys in a minute from one address, that address is locked out until the minute ends. Correct requests are never counted. | [app.mjs](../server/src/app.mjs), [index.mjs](../server/src/index.mjs) |
 | SQL injection | Every statement is prepared once with bound parameters. No SQL is built from request text. | [db.mjs](../server/src/db.mjs) |
 | Script injection in the dashboard | `textContent` only, a Content-Security-Policy that allows scripts from the server alone, and `nosniff`. | [admin.js](../server/public/admin.js), [app.mjs](../server/src/app.mjs) |
 | Cross-site requests | Requests that change data are refused when their `Origin` is another site. Framing is denied. | [app.mjs](../server/src/app.mjs) |
 | Oversized or malformed input | 1.5 MB body limit; every number, date, id and list is range-checked. | [app.mjs](../server/src/app.mjs), [validate.mjs](../server/src/validate.mjs) |
 | Reading files outside the public folders | The resolved path must stay inside its root folder. | [app.mjs](../server/src/app.mjs) |
-| Flooding and guessing | Per-address limits on API calls, wrong teacher keys and new registrations; a cap on total students. Forwarded-address headers are believed only when a proxy is declared with `SAT_TRUST_PROXY`, so a client cannot invent an address to dodge a limit. | [app.mjs](../server/src/app.mjs) |
+| Flooding | Per-address limits on API calls, wrong teacher keys and new registrations; a cap on total students and accounts. Forwarded-address headers are believed only when a proxy is declared with `SAT_TRUST_PROXY`, so a client cannot invent an address to dodge a limit. | [app.mjs](../server/src/app.mjs) |
 | Inflated statistics | The server recounts answers, correct answers, minutes and last activity from the data. | [validate.mjs](../server/src/validate.mjs) |
 | Malicious or broken content packs | Packs are fetched from the app's own address without credentials, validated question by question, and can only add. | [contentPack.ts](../app/src/core/contentPack.ts), [contentUpdates.ts](../app/src/ui/contentUpdates.ts) |
 | Secrets on disk | The data folder is created readable by its owner only; the teacher key file likewise. Both are excluded from Git. | [index.mjs](../server/src/index.mjs), [.gitignore](../.gitignore) |
@@ -476,53 +557,74 @@ The server speaks plain HTTP and does not handle TLS. For real use it should sit
 | Suite | Runs with | Covers |
 | --- | --- | --- |
 | [engine.test.ts](../app/tests/engine.test.ts) | Vitest | Mastery ratings, every guardrail, stage unlocking, review scheduling, streaks, damaged-save recovery, question selection, placement, the difficulty mix of each mini-test module, routing and scaling, score estimates and their confidence, recommendations. |
-| [features.test.ts](../app/tests/features.test.ts) | Vitest | Today's plan, grade pacing, badges, celebrations, import and migration, URL routing, the sharing summary, sharing ids and sync codes, answer-choice ordering, subject courses, and the themes: each has a stylesheet block, a matching preview and readable contrast on every surface. |
+| [features.test.ts](../app/tests/features.test.ts) | Vitest | Today's plan, grade pacing, badges, celebrations, import and migration, URL routing, the sharing summary, sharing ids and sync codes, answer-choice ordering, subject courses, and the themes: each has a stylesheet block, a matching preview and readable contrast on every surface. Also accounts: the username and password rules, that the app and the server apply the same ones, and which progress a device keeps after each kind of sign-in. |
 | [content.test.ts](../app/tests/content.test.ts) | Vitest | The built-in curriculum and bank: unique ids, real skills, skill ids that name their section, complete lessons, valid answers, prerequisite order, subject weights that sum to 1. |
 | [content-packs.test.ts](../app/tests/content-packs.test.ts) | Vitest | The pack validator, every shipped pack, the manifest matching the files, the bank growing correctly, and the service worker's build stamp. |
-| [ui.smoke.test.ts](../app/tests/ui.smoke.test.ts) | Vitest | Every screen and both question-player modes render to HTML without an error, using minimal stand-ins for browser objects. |
-| [server.test.mjs](../server/test/server.test.mjs) | Node's test runner | The real HTTP server against an in-memory database: save, read, update, delete; recounted figures; access control between students; malformed input; SQL text stored harmlessly; cross-site writes; teacher access and its lockout; running with and without a trusted proxy; the full student list; path traversal. |
+| [ui.smoke.test.ts](../app/tests/ui.smoke.test.ts) | Vitest | Every screen and both question-player modes render to HTML without an error, using minimal stand-ins for browser objects. That includes the sign-in screen and the signed-in Settings. |
+| [server.test.mjs](../server/test/server.test.mjs) | Node's test runner | The real HTTP server against an in-memory database: save, read, update, delete; recounted figures; access control between students; malformed input; SQL text stored harmlessly; cross-site writes; teacher access and its lockout; running with and without a trusted proxy; the full student list; path traversal. With login on: sign-up, sign-in, recovery, password change, sign-out and account deletion; that no secret is stored unhashed; that device tokens are refused; both guessing limits; temporary passwords. And the backup command, against a database file that is still open. |
+| The image check in [ci.yml](../.github/workflows/ci.yml) | Docker, in CI only | The container image builds, serves the app, the dashboard and the API, runs the server as an unprivileged user, and can create an account on three kinds of host storage. |
 
 Content is tested like code. A question with a duplicate id, a missing explanation, an answer that does not validate, or text that refers to "choice B" fails the build.
 
-What the tests do not cover: nothing in the automated suites runs in a real browser. The service worker, the network calls in `ui/sync.ts` and `ui/contentUpdates.ts`, and click-by-click behaviour inside screens are checked by hand. On 2026-11-28 that hand check was done with a scripted headless Chrome against the class server. It confirmed that the app opens offline with its pack questions, that a new release replaces the old cache and is what an offline student then gets, and that sharing works in a browser with no `crypto.randomUUID`. That script is not part of the repository.
+What the tests do not cover: nothing in the automated suites runs in a real browser. The service worker, the network calls in `ui/sync.ts`, `ui/account.ts` and `ui/contentUpdates.ts`, and click-by-click behaviour inside screens are checked by hand. Two such checks have been made with a scripted headless Chrome against the class server; the scripts are not part of the repository.
+
+- On 2026-11-28: the app opens offline with its pack questions, a new release replaces the old cache and is what an offline student then gets, and sharing works in a browser with no `crypto.randomUUID`.
+- On 2026-11-30, with login on, across three browser profiles standing in for three devices: sign-up and the recovery-code step, progress appearing on a second device, sign-out clearing the device, recovery, a device being asked to sign in again after its session ended and keeping its work, a teacher's temporary password, a password change, and account deletion.
+
+The container image has not been built outside CI: there is no Docker on the machine this was developed on. Its file layout, its start script and the pipeline's own checks were run by hand against a copy of that layout first.
 
 ## 9. Continuous integration and release
 
-[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every push to `main`, every pull request, and on demand. A newer run on the same branch cancels an older one.
+[.github/workflows/ci.yml](../.github/workflows/ci.yml) runs on every push to `main`, every tag that starts with `v`, every pull request, and on demand. A newer run on the same branch cancels an older one.
 
 | Job | Steps |
 | --- | --- |
 | **Student app** | Node 24. `npm ci`, type-check, tests, production build (which also stamps the service worker), `npm audit` on shipped dependencies (fails on high severity). Uploads `app/dist`. |
 | **Class server** | Node 22 and Node 24. Runs the tests. There is nothing to install. |
-| **Release bundle** | Only on a push to `main`, after both jobs pass. Packs `server/` (without its data and tests) with the built app into `sat-ascend-<commit>.tar.gz`, kept for 30 days. |
+| **Classic SAT Prep site** | Node 24. The same steps as the student app, for [classic/](../classic/). Uploads `classic/dist`. |
+| **Container image** | After the app and server jobs pass. Builds the image from the [Dockerfile](../Dockerfile), starts it with login on, and checks it as described in [section 8](#8-testing). On a push, publishes it to GitHub's container registry as `ghcr.io/ramcharanchinni/sat-ascend`, tagged with the commit, plus `latest` from `main` or the tag's own name. A pull request builds and checks the image but publishes nothing. |
+| **Release bundle** | Only on a push to `main`, after the app and server jobs pass. Packs `server/` (without its data and tests) with the built app into `sat-ascend-<commit>.tar.gz`, kept for 30 days. |
 
-The bundle is laid out as `server/` and `app/dist/`, which is where the server looks for the app by default. Unpack it, run `npm start` inside `server/`, and it serves both. There is no automatic deployment.
+**The image.** The [Dockerfile](../Dockerfile) has two stages. The first installs the app's build tools and builds the app. The second starts from a small Node.js image and copies in the server's source and the built app; because the server has no dependencies, nothing is installed there except `su-exec`, the tool the start script uses to stop being root. The image listens on port 8787 and keeps its database in `/data`, which must be a volume.
+
+**The bundle** is for hosts that run Node.js but not containers. It is laid out as `server/` and `app/dist/`, which is where the server looks for the app by default. Unpack it, run `npm start` inside `server/`, and it serves both.
+
+**Deployment is not automatic.** The pipeline stops at a published image, because no host has been chosen. [DEPLOYMENT.md](DEPLOYMENT.md) describes what a host must provide, gives a ready set-up for a server of your own in [deploy/](../deploy/), and shows the job to add once a host is chosen.
 
 ## 10. Decisions and their trade-offs
 
 | Decision | Why | What it costs |
 | --- | --- | --- |
-| Progress lives on the device; no accounts | Private, works offline, nothing to operate. | Progress is tied to one device unless the student exports it or uses a sync code. Clearing browser data erases it. |
+| Progress lives on the device; accounts are optional | Private, works offline, nothing to operate. | Without an account, progress is tied to one device unless the student exports it or uses a sync code, and clearing browser data erases it. |
+| Accounts without an email address | Nothing personal is collected from minors, and there is no mail service to run. | No reset by email. A student needs their recovery code or their teacher. |
+| Sessions as random tokens checked in the database, not signed tokens | One table lookup; any session can be ended at once by deleting its row. | A database read on every request, which is negligible with SQLite in the same process. |
+| The container starts as root and drops to an ordinary user | It works on hosts that mount storage only root can write to, with no set-up by the person deploying. | The image does not declare an unprivileged user, which some scanners flag. The pipeline checks the server process instead. |
 | Learning rules as pure functions over one state object | Each rule can be tested alone and behaves the same everywhere. | Every change copies parts of the state; fine at this size. |
 | One JSON value in `localStorage` | Simple and synchronous, with no schema to manage. | Limited to a few megabytes, hence the 2,000-attempt cap. |
 | A hand-written store and router on React context | No dependencies beyond React. | Any state change re-renders the screen in view. Not a problem at this size. |
 | Upload the whole state; last write wins | Uploads are repeatable and the server never merges. | Two devices in use at once overwrite each other. |
 | Server recounts facts, accepts model outputs | The dashboard cannot be inflated by editing a total. | Estimates and streaks are still whatever the app reports. |
-| A server with no dependencies, on Node's built-in SQLite | Nothing to install, patch or audit. | Needs Node 22.13 or newer, and Node still prints an "experimental" warning for SQLite. One process, one file. |
+| A server with no dependencies, on Node's built-in SQLite | Nothing to install, patch or audit. | Needs Node 22.13 or newer, and Node still prints an "experimental" warning for SQLite. One process, one file: it cannot be scaled by running more copies. |
 | New questions as static JSON files | Any file host can deliver them; no release needed. | Packs can add questions but not skills or lessons. |
 | Answer choices re-ordered each time a question is shown | The position of the right answer can never be memorised. | Question text must never refer to a choice by letter or position; a test enforces this. |
 | A hand-written service worker | Three strategies and two caches in about sixty lines, with no build plugin. | One small build step stamps it with a build id. Behaviour in a real browser is not covered by the automated tests. |
 
 ## 11. Known limits
 
-These are behaviours worth knowing about before relying on the system. Each was confirmed against the code on 2026-11-28.
+These are behaviours worth knowing about before relying on the system. Items 1 to 6 were confirmed against the code on 2026-11-28, and the rest on 2026-12-01.
 
-1. **No merging between devices.** Whichever device uploads last overwrites the server copy. See [section 5](#5-progress-sharing).
+1. **No merging between devices.** Whichever device uploads last overwrites the server copy. This applies to accounts too. See [section 5](#5-progress-sharing-and-accounts).
 2. **Plain `http://` works, with less.** Sharing works over plain HTTP, but nothing is encrypted, so the teacher key and sync codes cross the network in the clear. Browsers also refuse to run a service worker there, so the app cannot be installed or used offline. Serve it over HTTPS for real use. See [SERVER.md](SERVER.md).
 3. **A proxy must be declared.** Behind a reverse proxy, set `SAT_TRUST_PROXY`. Without it the server sees every student as the proxy's one address, so the class shares one rate-limit allowance and one wrong-key lockout, and saves are refused unless the proxy passes the `Host` header through unchanged.
 4. **No browser-level tests in the automated suites.** See [section 8](#8-testing).
 5. **The mountain panorama is always a daylight scene**, including in the three dark themes.
 6. **The teacher dashboard has its own small stylesheet.** It does not use the student app's design system or themes.
+7. **Sign-up is open.** With login on, anyone who can open the address can create an account, up to 5,000. There are no invitations or class codes.
+8. **There is one teacher key.** Everyone who uses the dashboard shares it, and it sees every student. There are no separate teacher accounts or classes.
+9. **An account with no saved progress is invisible to the teacher.** A student appears in the dashboard after finishing the first screen. An account abandoned before that can be removed only by its owner.
+10. **Limits are counted in memory.** Restarting the server resets the request and guessing limits.
+11. **The server cannot enforce HTTPS.** It warns when login is on without a declared proxy, but it is the host's job to refuse plain HTTP.
+12. **One copy only.** The database is a file used by one process, so the server must not be scaled out.
 
 Problems found in the first review of this code and since fixed: sharing needing HTTPS, per-proxy rate limits, mini-test modules drawn from a single difficulty level, offline students staying on an old version until a cache was renamed by hand, review counts that included questions not yet loaded, a score estimate shown on Progress before there was enough evidence, a confidence label taken from one section only, a dashboard list cut off at 1,000 students, a teacher limit that counted correct requests, and a race that could show a content pack as holding no questions.
 
@@ -539,4 +641,6 @@ Problems found in the first review of this code and since fixed: sharing needing
 | Add a colour theme | Add the id to `ThemeId` and an entry to `THEMES` in `themes.ts`, and a matching `:root[data-theme='…']` block of colour tokens in `styles.css`. For a dark theme, also add it to the shared dark rule. The tests then check its contrast and its preview. |
 | Restyle a component | Change its rule in `styles.css`. Use the tokens for colour, size and spacing instead of new fixed values, so every theme and screen stays consistent. |
 | Add an API endpoint | Add the route in `app.mjs`, validation in `validate.mjs`, a prepared statement in `db.mjs`, and a test. Update [SERVER.md](SERVER.md). |
-| Ship a release | Run `npm run ci` and deploy `app/dist` or the release bundle. The build stamps the service worker, so students' devices update by themselves. |
+| Change a username or password rule | Change it in both `core/account.ts` and `server/src/validate.mjs`. A test fails if the two disagree. |
+| Ship a release | Run `npm run ci`, open a pull request, and merge it once the checks pass. The pipeline publishes the image; putting it on the host is described in [DEPLOYMENT.md](DEPLOYMENT.md). The build stamps the service worker, so students' devices update by themselves. |
+| Change what is in the container | Edit the [Dockerfile](../Dockerfile). Anything the server needs at run time must be copied in its second stage. The image check in the pipeline is the test. |

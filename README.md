@@ -2,8 +2,10 @@
 
 SAT Ascend is a step-by-step SAT prep course that takes a student from 9th-grade foundations to a 1500+ score. It has two parts:
 
-- **The student app** ([app/](app/)) is a web app that installs on a phone or laptop and keeps working offline. It needs no account and no server: all progress is saved on the student's own device.
-- **The class server** ([server/](server/)) is optional. When a student chooses to share, it stores a copy of their progress so a teacher or parent can follow it on a dashboard, and so the student can move their progress to a second device.
+- **The student app** ([app/](app/)) is a web app that installs on a phone or laptop and keeps working offline. By itself it needs no account and no server: all progress is saved on the student's own device.
+- **The class server** ([server/](server/)) is optional. It stores a copy of students' progress so a teacher or parent can follow it on a dashboard, and so a student can continue on a second device. It can be run for a class, where each student chooses whether to share, or on the public internet, where students sign in with a username and password.
+
+To put it online for students outside your own network, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 Every lesson, passage and question is original, written for this project in the style of the digital SAT.
 
@@ -26,7 +28,8 @@ This repository also holds **Classic SAT Prep** ([classic/](classic/)), a separa
 | New questions | Extra questions arrive as *content packs*: JSON files the app downloads by itself, so the question bank grows without a new release. |
 | Look | The app is drawn as a trail map: a mountain panorama on Home, the course as a route of camps and waypoints, buttons like painted signs. Twelve colour themes, nine light and three dark, repaint all of it, and every one is tested for readable contrast. |
 | Wellbeing | Break reminders, a late-night reminder, a capped daily goal and a nudge when a student is guessing too fast. |
-| Privacy | A nickname only. The app never asks for a real name, email, school or location. Sharing with a teacher is off unless the student turns it on. |
+| Accounts | Optional, and chosen by whoever runs the server. A student signs in with a username and a password, with no email address, and finds their progress on any device. A recovery code, or the teacher, resets a forgotten password. |
+| Privacy | A nickname only. The app never asks for a real name, email, school or location. Without accounts, sharing with a teacher is off unless the student turns it on. |
 
 Size of the course on 2026-11-28: 5 stages, 8 subject areas, 27 skills, 113 built-in questions and 42 more in the first content pack (*November 2026*).
 
@@ -58,6 +61,8 @@ The server prints three things when it starts:
 - where the **teacher key** is. The first start creates one and saves it in `server/data/teacher-key.txt`. Type it into the dashboard to sign in.
 
 The server has no dependencies to install. It listens only on this computer until you change `HOST`; see [docs/SERVER.md](docs/SERVER.md) before you put it in front of a class.
+
+To try sign-in on your own computer, start it with `SAT_REQUIRE_LOGIN=1 npm start`. The app then opens on a sign-in screen.
 
 ### Work on both at once
 
@@ -91,7 +96,7 @@ Inside [app/](app/):
 | `npm run preview` | Serve the production build locally. |
 | `npm run content:manifest` | Rebuild `public/content/manifest.json` after you add or edit a content pack. |
 
-Inside [server/](server/): `npm start` runs the server and `npm test` runs its tests.
+Inside [server/](server/): `npm start` runs the server, `npm test` runs its tests, and `npm run backup` writes a copy of the database while the server is running.
 
 ## Repository layout
 
@@ -111,13 +116,16 @@ SAT_Prep/
 │   ├── scripts/              Build steps: the pack manifest and the service worker's build id
 │   └── tests/                Vitest suites
 ├── server/                   Optional class server (Node.js, no dependencies, SQLite)
-│   ├── src/                  index.mjs (start-up), app.mjs (HTTP), db.mjs (SQLite), validate.mjs (input checks)
+│   ├── src/                  index.mjs (start-up), app.mjs (HTTP), db.mjs (SQLite), validate.mjs (input checks),
+│   │                         accounts.mjs (passwords and sessions), backup.mjs (database backup)
 │   ├── public/               Teacher dashboard: admin.html, admin.js, admin.css
 │   ├── test/                 API and database tests
 │   └── data/                 Created at first start: the database and the teacher key. Never committed.
 ├── classic/                  Classic SAT Prep: a separate site for the paper-format SAT (React, Tailwind, KaTeX)
+├── deploy/                   A ready set-up for a server of your own: Docker Compose, Caddy for HTTPS, the container's start script
 ├── docs/                     The documents listed below
-├── .github/workflows/ci.yml  Continuous integration
+├── Dockerfile                Builds the app and the class server into one container image
+├── .github/workflows/ci.yml  Continuous integration, and publishing the container image
 ├── LICENSE                   MIT licence
 └── package.json              Root scripts that run both halves
 ```
@@ -129,7 +137,8 @@ SAT_Prep/
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Understand how the pieces fit together and why: layers, state, storage, offline behaviour, content delivery, sharing, the server, security, tests and CI. |
 | [docs/LEARNING-ENGINE.md](docs/LEARNING-ENGINE.md) | Look up or change a learning rule: mastery, question selection, score estimates, review timing, recommendations, badges and the guardrails. Every number is listed with the file it lives in. |
 | [docs/CONTENT.md](docs/CONTENT.md) | Write lessons or questions, or publish a content pack. |
-| [docs/SERVER.md](docs/SERVER.md) | Run the class server for real students: settings, HTTPS, the API, the database, backups and deleting data. |
+| [docs/SERVER.md](docs/SERVER.md) | Run the class server for real students: settings, HTTPS, accounts, the API, the database, backups and deleting data. |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Publish SAT Ascend on the internet with sign-in: what the pipeline builds, what a host must provide, a walk-through for your own server, phones, and a checklist before inviting students. |
 | [classic/README.md](classic/README.md) | Run, understand or extend the separate Classic SAT Prep site. |
 
 ## Checks
@@ -139,10 +148,11 @@ The same checks run locally (`npm run ci`) and on every push and pull request:
 - **Type-check**: TypeScript in strict mode, with unused variables and parameters treated as errors.
 - **App tests**: the learning rules, every guardrail, the integrity of all content, the content-pack validator, the text contrast of every colour theme, and a render of every screen.
 - **Build**: the production bundle, with the content manifest rebuilt first.
-- **Server tests**: the API against an in-memory database, including access control, malformed input, cross-site requests, rate limits, running behind a proxy, and path traversal.
+- **Server tests**: the API against an in-memory database, including access control, accounts and password guessing, malformed input, cross-site requests, rate limits, running behind a proxy, path traversal, and the backup command.
 - **Dependency audit** (CI only): `npm audit` on the packages that ship to students.
+- **Container image** (CI only): the image is built and started, and must serve the app and create an account.
 
-A push to `main` that passes also produces one downloadable bundle holding the server and the built app.
+A push to `main` that passes also publishes that container image to GitHub's registry, and produces one downloadable bundle holding the server and the built app. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Licence
 
