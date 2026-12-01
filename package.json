@@ -1,11 +1,13 @@
 {
   "name": "sat-prep",
   "private": true,
-  "description": "SAT Ascend: student app (app/) and optional class server (server/).",
+  "license": "MIT",
+  "description": "SAT Ascend: student app (app/) and optional class server (server/). Classic SAT Prep: a separate paper-format practice site (classic/).",
   "scripts": {
-    "ci": "npm run ci:app && npm run ci:server",
+    "ci": "npm run ci:app && npm run ci:server && npm run ci:classic",
     "ci:app": "npm --prefix app run typecheck && npm --prefix app test && npm --prefix app run build",
     "ci:server": "npm --prefix server test",
+    "ci:classic": "npm --prefix classic run typecheck && npm --prefix classic test && npm --prefix classic run build",
     "start": "npm --prefix app run build && npm --prefix server start"
   }
 }

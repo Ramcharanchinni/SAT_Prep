@@ -1,0 +1,44 @@
+/* Classic SAT Prep: the look of a printed test booklet.
+   Off-white paper, charcoal text, navy for anything you can press, slate for rules and borders.
+   Passages are set in a serif face, as they are in print. Controls, timers and maths labels are in a sans face. */
+@import "tailwindcss";
+@import "@fontsource/merriweather/latin-400.css";
+@import "@fontsource/merriweather/latin-400-italic.css";
+@import "@fontsource/merriweather/latin-700.css";
+@import "@fontsource-variable/inter/wght.css";
+@import "katex/dist/katex.min.css";
+
+@theme {
+  --color-paper: #FAF9F6;
+  --color-sheet: #FFFFFF;
+  --color-ink: #1F2937;
+  --color-quiet: #4B5563;       /* secondary text: 7:1 on paper */
+  --color-navy: #1E3A8A;
+  --color-navy-deep: #172554;
+  --color-navy-wash: #EEF2FB;   /* the faint navy behind a selected answer */
+  --color-rule: #CBD5E1;
+  --color-rule-soft: #E2E8F0;
+  --color-mark: #FEF3C7;        /* highlighter yellow, for the lines a question points at */
+  /* Named good and bad, not right and wrong: a colour called "right" would turn Tailwind's text-right
+     (align right) into a text colour. */
+  --color-good: #166534;
+  --color-good-wash: #F0FDF4;
+  --color-bad: #B91C1C;
+  --color-bad-wash: #FEF2F2;
+  --font-serif: 'Merriweather', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.5; }
+  button, input, select { font: inherit; }
+  button:not(:disabled), label { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-navy); outline-offset: 2px; }
+  /* KaTeX sets its own size relative to the text around it; keep it level with body text. */
+  .katex { font-size: 1.08em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

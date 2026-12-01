@@ -1,7 +1,8 @@
 # Continuous integration for SAT Ascend.
 # Every push to main and every pull request must pass: type-check, tests and build for the
-# student app; tests for the class server on each supported Node version. A push to main that
-# passes also produces one downloadable release bundle (server + built app).
+# student app and for the separate Classic SAT Prep site; tests for the class server on each
+# supported Node version. A push to main that passes also produces one downloadable release
+# bundle (server + built app).
 name: CI
 
 on:
@@ -68,6 +69,37 @@ jobs:
       # The server has no dependencies, so there is nothing to install.
       - name: API and database tests
         run: npm test
+
+  classic:
+    name: Classic SAT Prep site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: classic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: classic/package-lock.json
+      - name: Install exactly what the lockfile says
+        run: npm ci
+      - name: Type-check
+        run: npm run typecheck
+      - name: Unit and render tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Known vulnerabilities in shipped dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classic-dist
+          path: classic/dist
+          if-no-files-found: error
+          retention-days: 14
 
   release-bundle:
     name: Release bundle
