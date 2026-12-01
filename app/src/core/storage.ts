@@ -16,6 +16,7 @@ export function defaultState(): AppState {
     attempts: [],
     tests: [],
     studyLog: {},
+    lessonsDone: [],
     settings: { breakEveryMinutes: 25, lateNightReminder: true, tourSeen: false, largeText: false, theme: DEFAULT_THEME, syncEnabled: false },
   };
 }
@@ -34,6 +35,7 @@ export function migrate(raw: unknown): AppState {
     attempts: Array.isArray(s.attempts) ? s.attempts.slice(-MAX_ATTEMPTS_KEPT) : [],
     tests: Array.isArray(s.tests) ? s.tests : [],
     studyLog: s.studyLog ?? {},
+    lessonsDone: Array.isArray(s.lessonsDone) ? [...new Set(s.lessonsDone.filter((x): x is string => typeof x === 'string'))].slice(0, 500) : [],
     schemaVersion: SCHEMA_VERSION,
   };
 }

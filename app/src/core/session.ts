@@ -32,3 +32,9 @@ export function recordTest(state: AppState, t: Omit<TestResult, 'id' | 'at'>, no
 export function applyPlacement(state: AppState, stage: StageId): AppState {
   return { ...state, unlockedStage: Math.max(state.unlockedStage, stage) as StageId };
 }
+
+/** Records that the student read a lesson to the end. Safe to call more than once. */
+export function markLessonDone(state: AppState, skillId: string): AppState {
+  const done = state.lessonsDone ?? [];
+  return done.includes(skillId) ? state : { ...state, lessonsDone: [...done, skillId] };
+}

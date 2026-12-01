@@ -3,8 +3,31 @@ import { MATH_QUESTIONS } from './questions-math';
 import { RW_QUESTIONS } from './questions-rw';
 
 export * from './curriculum';
+
+/**
+ * The question bank. It starts with the questions built into the app and grows when
+ * content packs are loaded (see ui/contentUpdates.ts). The array and the map are
+ * extended in place, so every part of the app that holds them sees new questions at once.
+ */
 export const QUESTIONS: Question[] = [...MATH_QUESTIONS, ...RW_QUESTIONS];
+export const BUILT_IN_COUNT = QUESTIONS.length;
 export const questionById = new Map(QUESTIONS.map((q) => [q.id, q]));
+
+/** True when the question is in the bank right now. Pack questions are missing until their pack has loaded. */
+export const hasQuestion = (id: string): boolean => questionById.has(id);
+
 export function questionsForSkill(skillId: string): Question[] {
   return QUESTIONS.filter((q) => q.skillId === skillId);
+}
+
+/** Adds already-checked questions. Ids that exist are skipped, so loading a pack twice is harmless. Returns how many were added. */
+export function addQuestions(list: Question[]): number {
+  let added = 0;
+  for (const q of list) {
+    if (questionById.has(q.id)) continue;
+    questionById.set(q.id, q);
+    QUESTIONS.push(q);
+    added += 1;
+  }
+  return added;
 }

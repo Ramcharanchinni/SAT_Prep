@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DOMAINS, QUESTIONS, SKILLS } from '../src/content';
-import { buildCheckpoint, buildDiagnostic, buildModule, placementFromDiagnostic } from '../src/core/adaptive';
+import { buildCheckpoint, buildDiagnostic, buildModule, MODULE_MIX, placementFromDiagnostic } from '../src/core/adaptive';
 import { checkpointPassed, isRapidGuessing, isSprCorrect, sanitizeNickname, validateDailyMinutes, validateSpr, canRevealSolution, isLateNight } from '../src/core/guardrails';
 import { INITIAL_RATING, isMastered, mastery, targetDifficulty, updateSkill } from '../src/core/mastery';
 import { recommend } from '../src/core/recommender';
 import { dueReviews, scheduleReview } from '../src/core/review';
-import { estimateTotal, scaleAdaptiveTest } from '../src/core/scoring';
+import { estimateReady, estimateTotal, MIN_ANSWERS_FOR_ESTIMATE, scaleAdaptiveTest } from '../src/core/scoring';
 import { recordAnswer, recordTest } from '../src/core/session';
 import { defaultState, loadState, streakDays } from '../src/core/storage';
 
@@ -102,6 +102,12 @@ describe('progression & sessions', () => {
     for (let i = 0; i < 4; i++) q = scheduleReview(q, 'a', true, now);
     expect(q.length).toBe(0);
   });
+  it('due reviews can leave out questions that are not in the bank right now', () => {
+    const now = new Date('2026-01-10T10:00:00Z');
+    const queue = [{ questionId: 'here', box: 1, due: '2026-01-09T10:00:00Z' }, { questionId: 'pack-not-loaded', box: 1, due: '2026-01-09T10:00:00Z' }, { questionId: 'later', box: 2, due: '2026-02-01T10:00:00Z' }];
+    expect(dueReviews(queue, now)).toHaveLength(2);
+    expect(dueReviews(queue, now, (id) => id !== 'pack-not-loaded').map((r) => r.questionId)).toEqual(['here']);
+  });
   it('streak counts consecutive days', () => {
     const now = new Date(2026, 4, 10, 12);
     expect(streakDays({ '2026-05-10': 5, '2026-05-09': 10, '2026-05-08': 3, '2026-05-06': 4 }, now)).toBe(3);
@@ -148,6 +154,30 @@ describe('adaptive selection & scoring', () => {
       expect(hard.some((q) => ex.has(q.id))).toBe(false);
     }
   });
+  it('every module is a real mix of levels, in the shares the mix asks for', () => {
+    const count = (qs: { difficulty: number }[]) => qs.reduce<Record<number, number>>((a, q) => ({ ...a, [q.difficulty]: (a[q.difficulty] ?? 0) + 1 }), {});
+    for (const sec of ['rw', 'math'] as const) {
+      for (let seed = 1; seed <= 10; seed++) {
+        const m1 = buildModule(sec, 'm1', QUESTIONS, new Set(), seeded(seed));
+        const ex = new Set(m1.map((q) => q.id));
+        const hard = buildModule(sec, 'harder', QUESTIONS, ex, seeded(seed + 50));
+        const easy = buildModule(sec, 'easier', QUESTIONS, ex, seeded(seed + 50));
+        for (const [kind, qs] of [['m1', m1], ['harder', hard], ['easier', easy]] as const) {
+          expect(qs, `${sec} ${kind}`).toHaveLength(8);
+          expect(count(qs), `${sec} ${kind}`).toEqual(Object.fromEntries(MODULE_MIX[kind]));
+          expect(qs.map((q) => q.difficulty)).toEqual([...qs.map((q) => q.difficulty)].sort((a, b) => a - b)); // easiest first
+        }
+        expect(hard.some((q) => q.difficulty === 5), 'the hardest questions appear on the harder route').toBe(true);
+        expect(easy.some((q) => q.difficulty === 1)).toBe(true);
+      }
+    }
+  });
+  it('a level that runs short is topped up from the others, never left empty', () => {
+    const few = QUESTIONS.filter((q) => q.skillId.startsWith('m-') && q.difficulty !== 5);
+    const hard = buildModule('math', 'harder', few, new Set(), seeded(4));
+    expect(hard).toHaveLength(8);
+    expect(hard.every((q) => q.difficulty === 3 || q.difficulty === 4)).toBe(true);
+  });
   it('adaptive scaling: harder route has a higher ceiling', () => {
     expect(scaleAdaptiveTest(8, 8, 8, 8, 'harder')).toBe(800);
     expect(scaleAdaptiveTest(4, 8, 8, 8, 'easier')).toBeLessThanOrEqual(600);
@@ -158,6 +188,20 @@ describe('adaptive selection & scoring', () => {
     for (const sk of SKILLS) s.skills[sk.id] = { rating: 1500, attempts: 10, correct: 10 };
     expect(base).toBeLessThan(800);
     expect(estimateTotal(s, DOMAINS, SKILLS).total).toBe(1600);
+  });
+  it('the total is only as confident as its weaker section, and waits for enough answers', () => {
+    const s = defaultState();
+    expect(estimateTotal(s, DOMAINS, SKILLS).confidence).toBe('low');
+    for (const sk of SKILLS.filter((x) => x.id.startsWith('m-'))) s.skills[sk.id] = { rating: 1200, attempts: 10, correct: 7 };
+    const est = estimateTotal(s, DOMAINS, SKILLS);
+    expect(est.math.confidence).toBe('high');
+    expect(est.rw.confidence).toBe('low');
+    expect(est.confidence).toBe('low');
+    expect(estimateReady(defaultState())).toBe(false);
+    const q = QUESTIONS[0];
+    let answered = defaultState();
+    for (let i = 0; i < MIN_ANSWERS_FOR_ESTIMATE; i++) answered = recordAnswer(answered, { question: q, correct: true, hintsUsed: 0, seconds: 20 });
+    expect(estimateReady(answered)).toBe(true);
   });
   it('recommender only suggests unlocked skills and prefers high-weight weak domains', () => {
     const s = defaultState();

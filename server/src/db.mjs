@@ -97,7 +97,7 @@ export function openDb(file) {
     addDay: db.prepare('INSERT OR REPLACE INTO daily_study (student_id, day, minutes) VALUES (?, ?, ?)'),
     state: db.prepare('SELECT state_json, updated_at FROM students WHERE id = ?'),
     remove: db.prepare('DELETE FROM students WHERE id = ?'),
-    list: db.prepare(`SELECT ${STUDENT_COLUMNS} FROM students ORDER BY COALESCE(last_active, updated_at) DESC LIMIT 1000`),
+    list: db.prepare(`SELECT ${STUDENT_COLUMNS} FROM students ORDER BY COALESCE(last_active, updated_at) DESC LIMIT ?`),
     one: db.prepare(`SELECT ${STUDENT_COLUMNS} FROM students WHERE id = ?`),
     skills: db.prepare('SELECT skill_id, skill_name, rating, attempts, correct, last_practiced FROM skill_progress WHERE student_id = ? ORDER BY skill_id'),
     tests: db.prepare('SELECT test_id, kind, stage, correct, total, scaled, passed, route, taken_at FROM test_results WHERE student_id = ? ORDER BY taken_at DESC LIMIT 200'),
@@ -130,7 +130,8 @@ export function openDb(file) {
 
     state: (id) => q.state.get(id) ?? null,
     remove: (id) => q.remove.run(id).changes > 0,
-    list: () => q.list.all(),
+    /** Every student, most recently active first. `limit` matches the server's cap on students, so none is ever hidden. */
+    list: (limit = 5000) => q.list.all(limit),
     detail(id) {
       const student = q.one.get(id);
       if (!student) return null;

@@ -95,7 +95,7 @@ export const SKILLS: Skill[] = [
         answer: '70°',
       },
       traps: ['Assuming a figure is drawn to scale. Use the given facts, not how the figure looks.', 'Mixing up corresponding sides in similar triangles.'],
-      eliteTip: 'When two triangles share an angle and each has one other pair of equal angles, they are similar (AA). Use that to set up proportions quickly.',
+      eliteTip: 'When two triangles share an angle (or have one pair of equal angles) and have a second pair of equal angles, they are similar (AA). Use that to set up proportions quickly.',
     },
   },
   {
@@ -139,22 +139,22 @@ export const SKILLS: Skill[] = [
   {
     id: 'rw-boundaries', domainId: 'sec', name: 'Sentence Boundaries & Punctuation', stage: 1, prerequisites: [],
     lesson: {
-      overview: 'Boundary questions test how to join or separate clauses correctly. They are the most common grammar question type on the SAT, and you can master them completely.',
+      overview: 'Boundary questions test how to join or separate clauses correctly. They make up roughly half of the grammar questions on the SAT, and you can master them completely.',
       keyIdeas: [
         'Independent clause (IC) = subject + verb + complete thought.',
         'IC. IC   |   IC; IC   |   IC, and IC (comma + FANBOYS: for, and, nor, but, or, yet, so).',
         'A comma alone between two ICs is a comma splice. It is always wrong.',
         'A colon comes after a complete IC and introduces an explanation or a list.',
-        'Words like "however" and "therefore" are not FANBOYS, so they need a semicolon or a period before them.',
+        'Words like "however" and "therefore" are not FANBOYS. When one of them begins a second independent clause, it needs a semicolon or a period before it and a comma after it ("IC; however, IC"). When it merely interrupts a single clause, it is set off by commas ("The results, however, were mixed").',
       ],
       strategy: ['Find the punctuation point and ask: "Is the part before it an IC? Is the part after it an IC?"', 'Choose the punctuation that matches the pattern.', 'If two choices do the same job (a period and a semicolon), the question tests something else, so check the rest of the answer.'],
       workedExample: {
         problem: 'The museum reopened in May ___ attendance doubled within a month. (A) , (B) ; (C) , while, (D) no punctuation',
-        steps: ['"The museum reopened in May" is an IC.', '"attendance doubled within a month" is an IC.', 'IC + IC needs a period, a semicolon, or comma + FANBOYS. The semicolon works.'],
+        steps: ['"The museum reopened in May" is an IC.', '"attendance doubled within a month" is an IC.', 'IC + IC needs a period, a semicolon, or comma + FANBOYS (a colon or dash also works when the second clause explains the first). Of the choices here, only the semicolon works.'],
         answer: '(B) ;',
       },
       traps: ['Comma splices that look natural when you read them aloud.', 'Using a semicolon before a dependent clause.'],
-      eliteTip: 'Dashes act like commas (in pairs) or like colons (one dash). Be consistent: if a phrase opens with a dash, it closes with a dash.',
+      eliteTip: 'Dashes act like commas (in pairs) or like colons (one dash). Be consistent: a nonessential phrase in the middle of a sentence that opens with a dash must also close with a dash, not a comma.',
     },
   },
 
@@ -184,7 +184,7 @@ export const SKILLS: Skill[] = [
     lesson: {
       overview: 'Advanced Math starts with rewriting expressions: expanding, factoring and applying exponent rules without making mistakes.',
       keyIdeas: [
-        'Exponent rules: aᵐ·aⁿ = aᵐ⁺ⁿ, aᵐ/aⁿ = aᵐ⁻ⁿ, (aᵐ)ⁿ = aᵐⁿ, a⁰ = 1, a⁻ⁿ = 1/aⁿ, a^(1/n) = ⁿ√a.',
+        'Exponent rules (a ≠ 0): aᵐ·aⁿ = aᵐ⁺ⁿ, aᵐ/aⁿ = aᵐ⁻ⁿ, (aᵐ)ⁿ = aᵐⁿ, a⁰ = 1, a⁻ⁿ = 1/aⁿ, a^(1/n) = ⁿ√a (for even n, a must be ≥ 0).',
         'FOIL: (a + b)(c + d) = ac + ad + bc + bd.',
         'Special products: (a + b)² = a² + 2ab + b², and a² − b² = (a − b)(a + b).',
         'Factor out the GCF first.',
@@ -216,7 +216,7 @@ export const SKILLS: Skill[] = [
         answer: '94',
       },
       traps: ['Forgetting to sort before finding the median.', 'Thinking standard deviation changes when you add the same constant to every value. It does not.'],
-      eliteTip: 'Adding a constant to every value shifts the mean and median but leaves the SD and range unchanged. Multiplying every value by k scales all of them by k.',
+      eliteTip: 'Adding a constant to every value shifts the mean and median but leaves the SD and range unchanged. Multiplying every value by k multiplies the mean and median by k and multiplies the SD and range by |k|.',
     },
   },
   {
@@ -234,7 +234,7 @@ export const SKILLS: Skill[] = [
         steps: ['V = πr²h = π(3²)(10) = 90π.'],
         answer: '90π ≈ 282.7',
       },
-      traps: ['Using the diameter as the radius.', 'Doubling the volume when only the radius doubles. The volume actually becomes 4×.'],
+      traps: ['Using the diameter as the radius.', 'Doubling the volume when only the radius doubles. For a cylinder or cone with the same height, the volume becomes 4× (r is squared); for a sphere it becomes 8× (r is cubed).'],
       eliteTip: 'Scale-factor questions are fast points: if two similar solids have a volume ratio of 27:1, their length ratio is 3:1.',
     },
   },
@@ -282,7 +282,7 @@ export const SKILLS: Skill[] = [
     lesson: {
       overview: 'Transition questions ask for the logical connector between two ideas. Identify the relationship first, and only then look at the words.',
       keyIdeas: [
-        'Continuation/addition: moreover, furthermore, in addition, similarly.',
+        'Addition: moreover, furthermore, in addition. Comparison (the second idea is LIKE the first): similarly, likewise.',
         'Contrast: however, nevertheless, in contrast, still.',
         'Cause/effect: therefore, consequently, as a result, thus.',
         'Example: for instance, for example. Sequence: subsequently, then, finally.',
@@ -294,7 +294,7 @@ export const SKILLS: Skill[] = [
         answer: '(C) Moreover',
       },
       traps: ['Picking "However" just because the second sentence starts a new idea.', 'Picking "Consequently" when there is no cause-and-effect relationship.'],
-      eliteTip: 'When two choices are in the same category (e.g., "Therefore" and "Thus"), the question tests the category, not the word, so a third choice is probably correct.',
+      eliteTip: 'When two choices mean the same thing (e.g., "Therefore" and "Thus"), neither can be the single correct answer, so eliminate both.',
     },
   },
 
@@ -344,7 +344,7 @@ export const SKILLS: Skill[] = [
       keyIdeas: [
         'Standard form ax² + bx + c. Vertex form a(x − h)² + k has vertex (h, k). Factored form a(x − r)(x − s) has zeros r and s.',
         'Quadratic formula: x = [−b ± √(b² − 4ac)] / (2a).',
-        'Discriminant D = b² − 4ac: D > 0 gives 2 real solutions, D = 0 gives 1, D < 0 gives none.',
+        'Discriminant D = b² − 4ac: D > 0 gives 2 real solutions, D = 0 gives exactly 1 real solution, D < 0 gives no real solutions.',
         'Sum of roots = −b/a. Product of roots = c/a.',
         'The x-coordinate of the vertex is −b/(2a).',
       ],
@@ -374,7 +374,7 @@ export const SKILLS: Skill[] = [
         answer: '3/8',
       },
       traps: ['Using the grand total (200) when the question restricts the group.', 'Confusing "A given B" with "B given A".'],
-      eliteTip: 'Read the question\'s final phrase first. It usually names the denominator.',
+      eliteTip: 'Find the phrase that names the group being chosen from ("if a student who plays a sport is chosen…", "given that…", "of those who…"). That group is the denominator, wherever it appears in the question.',
     },
   },
   {
@@ -420,7 +420,7 @@ export const SKILLS: Skill[] = [
   {
     id: 'm-exponential', domainId: 'advanced', name: 'Exponential Growth & Decay', stage: 4, prerequisites: ['m-expressions', 'm-ratios'],
     lesson: {
-      overview: 'Exponential models multiply by the same factor every period. Linear models add the same amount. Telling them apart is tested every time.',
+      overview: 'Exponential models multiply by the same factor every period. Linear models add the same amount. Telling them apart is tested frequently.',
       keyIdeas: [
         'f(t) = a·bᵗ, where a = initial value and b = growth factor.',
         'Growth by r%: b = 1 + r/100. Decay by r%: b = 1 − r/100.',
@@ -469,12 +469,12 @@ export const SKILLS: Skill[] = [
       ],
       strategy: ['Read the axes and units first.', 'For predictions, plug the value into the line equation.', 'For conclusions, check how participants were chosen and how they were assigned.'],
       workedExample: {
-        problem: 'A random sample of 500 voters in a city shows 54% support a measure (margin of error ±3%). What is a reasonable conclusion?',
+        problem: 'A random sample of 500 voters in a city shows 54% support a measure (margin of error 3 percentage points). What is a reasonable conclusion?',
         steps: ['The interval is 51% to 57%.'],
-        answer: 'The true support among city voters is likely between 51% and 57%.',
+        answer: 'It is plausible that the true support among all city voters is between 51% and 57%.',
       },
       traps: ['Claiming causation from an observational study.', 'Generalizing to a population that was not sampled.'],
-      eliteTip: 'A survey of one school\'s students can only generalize to THAT school, never to all teens.',
+      eliteTip: 'A random sample of one school\'s students can only generalize to THAT school, never to all teens.',
     },
   },
   {
@@ -493,7 +493,7 @@ export const SKILLS: Skill[] = [
         answer: 'By arguing that the benefits Author 1 describes may be temporary without collaboration.',
       },
       traps: ['Choosing full disagreement when the author only qualifies the claim.', 'Answering from Text 1\'s perspective.'],
-      eliteTip: 'Most cross-text answers are "qualifies" rather than "rejects". SAT authors are rarely extreme.',
+      eliteTip: 'Do not default to full disagreement. Many cross-text answers have the second author qualifying or complicating the first claim rather than rejecting it, so pick the choice whose strength matches the text.',
     },
   },
   {
@@ -534,7 +534,7 @@ export const SKILLS: Skill[] = [
         answer: 'x = −1, 2, 3',
       },
       traps: ['Shifting the wrong way: f(x + 3) moves the graph LEFT.', 'Keeping an extraneous root from squaring both sides.'],
-      eliteTip: 'For a graph shown, the number of x-intercepts equals the number of real zeros. A "bounce" off the axis means a repeated root.',
+      eliteTip: 'For a graph shown, the number of x-intercepts equals the number of DISTINCT real zeros. A "bounce" off the axis means a repeated root (even multiplicity).',
     },
   },
   {
@@ -559,9 +559,9 @@ export const SKILLS: Skill[] = [
     },
   },
   {
-    id: 'rw-punct-adv', domainId: 'sec', name: 'Advanced Punctuation & Modifiers', stage: 5, prerequisites: ['rw-form'],
+    id: 'rw-punct-adv', domainId: 'sec', name: 'Advanced Punctuation & Modifiers', stage: 5, prerequisites: ['rw-boundaries', 'rw-form'],
     lesson: {
-      overview: 'Top-score grammar questions test nonessential elements, colons versus semicolons, and dangling modifiers.',
+      overview: 'Top-score grammar questions test nonessential elements, matching punctuation, and dangling modifiers.',
       keyIdeas: [
         'Nonessential information is set off by matching punctuation: two commas, two dashes, or two parentheses.',
         'Essential (restrictive) information gets NO commas: "The author Toni Morrison wrote…"',

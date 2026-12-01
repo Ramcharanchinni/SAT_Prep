@@ -70,16 +70,59 @@ export function placementFromDiagnostic(results: { difficulty: Difficulty; corre
   return stage;
 }
 
+export type ModuleKind = 'm1' | 'easier' | 'harder';
+
+/**
+ * How many questions of each difficulty a module of 8 aims for, most important level first.
+ * Module 1 is a spread around the middle; module 2 leans easier or harder, as on the real test.
+ */
+export const MODULE_MIX: Record<ModuleKind, [Difficulty, number][]> = {
+  m1: [[3, 3], [2, 3], [4, 2]],
+  easier: [[2, 3], [1, 3], [3, 2]],
+  harder: [[4, 4], [5, 3], [3, 1]],
+};
+
 /** Adaptive mock section, in the style of the real digital SAT: module 2 difficulty depends on module 1. */
-export function buildModule(section: Section, kind: 'm1' | 'easier' | 'harder', questions: Question[], exclude: Set<string>, rng: Rng = Math.random, size = 8): Question[] {
-  const range: Record<typeof kind, Difficulty[]> = { m1: [2, 3, 4], easier: [1, 2, 3], harder: [4, 5, 3] };
-  const allowed = range[kind];
-  const pool = questions.filter((q) => sectionOf(q) === section && !exclude.has(q.id) && allowed.includes(q.difficulty));
-  const ranked = shuffle(pool, rng).sort((a, b) => allowed.indexOf(a.difficulty) - allowed.indexOf(b.difficulty));
-  // Mix: take from the preferred bands first, then shuffle presentation order.
-  return shuffle(ranked.slice(0, size), rng).sort((a, b) => a.difficulty - b.difficulty);
+export function buildModule(section: Section, kind: ModuleKind, questions: Question[], exclude: Set<string>, rng: Rng = Math.random, size = 8): Question[] {
+  const mix = MODULE_MIX[kind];
+  const pools = new Map(mix.map(([d]) => [d, shuffle(questions.filter((q) => sectionOf(q) === section && !exclude.has(q.id) && q.difficulty === d), rng)]));
+  const picked: Question[] = [];
+  // Each level gets its share first. If a level runs short, the gap is filled from the others in the mix's order.
+  for (const [d, share] of mix) picked.push(...pools.get(d)!.splice(0, Math.round((share * size) / 8)));
+  for (const [d] of mix) picked.push(...pools.get(d)!.splice(0, Math.max(0, size - picked.length)));
+  // Shown from easiest to hardest, like a real module.
+  return picked.slice(0, size).sort((a, b) => a.difficulty - b.difficulty);
 }
 
 export function sectionOf(q: Question): Section {
   return q.skillId.startsWith('m-') ? 'math' : 'rw';
+}
+
+// ---------- Choice order ----------
+// The answer key must never be guessable from position. Choices are re-ordered each time a
+// question is served: numeric choices go in ascending order, as on the real test, and all
+// other choices are shuffled. The answer index and the per-choice notes move with them.
+
+/** Reads a choice such as "−4", "$64.80", "90%", "1/3" or "1,200" as a number; anything else is not numeric. */
+export function choiceValue(text: string): number | null {
+  const t = text.trim().replace(/[−–]/g, '-').replace(/[$,%\s]/g, '');
+  if (/^-?\d+\/\d+$/.test(t)) { const [n, d] = t.split('/').map(Number); return d === 0 ? null : n / d; }
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : null;
+}
+
+export function arrangeChoices<T extends Question>(q: T, rng: Rng = Math.random): T {
+  if (q.type !== 'mcq') return q;
+  const values = q.choices.map(choiceValue);
+  const numeric = values.every((v) => v !== null) && new Set(values).size === 4;
+  const order = numeric ? [0, 1, 2, 3].sort((a, b) => (values[a] as number) - (values[b] as number)) : shuffle([0, 1, 2, 3], rng);
+  return {
+    ...q,
+    choices: order.map((i) => q.choices[i]) as [string, string, string, string],
+    answer: order.indexOf(q.answer) as 0 | 1 | 2 | 3,
+    ...(q.whyWrong ? { whyWrong: order.map((i) => q.whyWrong![i]) } : {}),
+  };
+}
+
+export function arrangeAll(list: Question[], rng: Rng = Math.random): Question[] {
+  return list.map((q) => arrangeChoices(q, rng));
 }

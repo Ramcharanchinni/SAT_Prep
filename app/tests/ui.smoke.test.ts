@@ -52,7 +52,16 @@ describe('screens render', () => {
     expect(settings).toContain('Import progress');
     expect(settings).toContain('Larger text');
     expect(settings).toContain('Share progress');
-    for (const name of ['Trail', 'Ocean', 'Forest', 'Berry', 'Sunrise', 'Night hike']) expect(settings).toContain(name);
+    for (const name of ['Trail', 'Ocean', 'Forest', 'Berry', 'Sunrise', 'Cotton candy', 'Unicorn', 'Superhero', 'Robot lab', 'Night hike', 'Outer space', 'Arcade']) expect(settings).toContain(name);
+  });
+  it('no score is shown, on Home or on Progress, until there are enough answers', async () => {
+    const fresh: AppState = { ...defaultState(), profile: { nickname: 'MathFox', grade: 9, targetScore: 1500, dailyMinutes: 30, createdAt: new Date().toISOString() }, settings: { ...defaultState().settings, tourSeen: true } };
+    for (const hash of ['#/home', '#/progress']) {
+      const html = await render(hash, fresh);
+      expect(html, hash).toContain('to unlock your score estimate');
+      expect(html, hash).not.toContain('Estimated 5');
+    }
+    expect(await render('#/progress', seed())).toContain('Estimated');
   });
   it('progress lists badges, with earned ones unlocked', async () => {
     const html = await render('#/progress', seed());
@@ -64,6 +73,19 @@ describe('screens render', () => {
     const html = await render('#/lesson/m-lin-eq', seed());
     expect(html).toContain('Linear Equations in One Variable');
     expect(html).toMatch(/Step <!-- -->1<!-- --> of <!-- -->6|Step 1 of 6/);
+  });
+  it('the courses portal lists priority subjects and all eight courses', async () => {
+    const html = await render('#/courses', seed());
+    expect(html).toContain('Your priority subjects');
+    for (const name of ['Algebra', 'Advanced Math', 'Craft &amp; Structure', 'Standard English Conventions']) expect(html).toContain(name);
+    expect((html.match(/course-card/g) ?? []).length).toBe(11); // 3 priority cards + 8 courses
+  });
+  it('a subject course shows its modules, with later stages locked', async () => {
+    const html = await render('#/courses/algebra', seed());
+    expect(html).toContain('Linear Equations in One Variable');
+    expect(html).toContain('Start mixed practice');
+    expect(html).toContain('Unlocks at Stage');
+    expect(await render('#/courses/nope', seed())).toContain('Course not found');
   });
   it('an unknown lesson id shows a way back', async () => {
     expect(await render('#/lesson/does-not-exist', seed())).toContain('Lesson not found');

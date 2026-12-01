@@ -51,6 +51,13 @@ describe('content integrity', () => {
       expect(pre!.stage).toBeLessThan(s.stage);
     }
   });
+  it('skill ids say which section they belong to: m- for Math, rw- for Reading & Writing', () => {
+    // The engine reads a question's section from this prefix, so a mislabelled skill would silently land in the wrong test.
+    for (const s of SKILLS) {
+      const section = DOMAINS.find((d) => d.id === s.domainId)!.section;
+      expect(s.id.startsWith(section === 'math' ? 'm-' : 'rw-'), `${s.id} is a ${section} skill`).toBe(true);
+    }
+  });
   it('domain weights per section sum to 1', () => {
     for (const sec of ['rw', 'math']) {
       const sum = DOMAINS.filter((d) => d.section === sec).reduce((a, d) => a + d.examWeight, 0);

@@ -4,7 +4,9 @@ import { useApp } from '../store';
 import { Card } from '../components/Bits';
 import { Icon } from '../components/Icon';
 import { RestoreFromCode, useServerAvailable } from '../components/Sharing';
+import { Scene } from '../components/Scene';
 import { ThemePicker } from '../components/ThemePicker';
+import { STAGES } from '../../content';
 import { ensureIdentity } from '../sync';
 
 export function Onboarding() {
@@ -23,10 +25,12 @@ export function Onboarding() {
     const n = sanitizeNickname(nickname);
     if (!n.ok) { setError(n.error); return; }
     if (!consent) { setError('Please confirm the privacy notice to continue.'); return; }
-    if (share) ensureIdentity();
+    // Sharing is optional, so a problem setting it up must never stop a student from starting.
+    let sharing = share;
+    if (share) { try { ensureIdentity(); } catch { sharing = false; } }
     update((s) => ({
       ...s,
-      settings: { ...s.settings, syncEnabled: share },
+      settings: { ...s.settings, syncEnabled: sharing },
       profile: { nickname: n.value, grade, targetScore: validateTargetScore(target), dailyMinutes: validateDailyMinutes(minutes), testDate: testDate || undefined, createdAt: new Date().toISOString() },
     }));
     go(withDiagnostic ? { name: 'session', kind: 'diagnostic' } : { name: 'home' });
@@ -34,11 +38,14 @@ export function Onboarding() {
 
   return (
     <div className="onboard">
-      <div className="hero">
-        <div className="logo-big"><Icon name="mountain" size={64} /></div>
-        <h1>SAT Ascend</h1>
-        <p>A step-by-step climb from 9th-grade foundations to a <b>1500+</b> SAT score.</p>
-      </div>
+      <section className="hero welcome">
+        <div className="hero-art"><Scene stages={STAGES} unlocked={1} /></div>
+        <div className="hero-side">
+          <div className="eyebrow">Five camps to the summit</div>
+          <h1>SAT Ascend</h1>
+          <p>A step-by-step climb from 9th-grade foundations to a <b>1500+</b> SAT score.</p>
+        </div>
+      </section>
       <Card>
         <h2>Set up your climb</h2>
         <label>Nickname (no real names or emails)
@@ -69,8 +76,8 @@ export function Onboarding() {
           <ThemePicker />
         </div>
         <div className="notice">
-          <b><Icon name="lock" size={16} /> Privacy:</b> SAT Ascend saves your progress on this device. We never ask for your real name, email, school or location.
-          If you are under 13, use this app with a parent or guardian.
+          <p><b><Icon name="lock" size={16} /> Privacy:</b> SAT Ascend saves your progress on this device. We never ask for your real name, email, school or location.
+          If you are under 13, use this app with a parent or guardian.</p>
           {server && (
             <label className="check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Share my progress with my teacher or parent. This sends my nickname, grade, goal and results to the class server. (Optional, and you can change it in Settings.)</label>
           )}

@@ -20,14 +20,30 @@ const sameSecret = (a, b) => timingSafeEqual(sha(a), sha(b));
 
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 
+/** Requests allowed per client address. Tests pass smaller numbers. */
+const LIMITS = {
+  api: 240,           // any API call, per minute
+  register: 300,      // new students, per hour
+  adminFailures: 30,  // wrong teacher keys, per minute
+};
+
 /** Fixed-window limiter, per client address and bucket. Enough to blunt guessing and floods on a small server. */
 function limiter() {
   const hits = new Map();
-  return (key, max, windowMs = 60_000, now = Date.now()) => {
-    const h = hits.get(key);
-    if (!h || now - h.start >= windowMs) { hits.set(key, { start: now, n: 1 }); if (hits.size > 20_000) hits.clear(); return true; }
-    h.n += 1;
-    return h.n <= max;
+  const live = (key, windowMs, now) => { const h = hits.get(key); return h && now - h.start < windowMs ? h : null; };
+  return {
+    /** Counts one request and says whether it is still within the limit. */
+    take(key, max, windowMs = 60_000, now = Date.now()) {
+      const h = live(key, windowMs, now);
+      if (!h) { hits.set(key, { start: now, n: 1 }); if (hits.size > 20_000) hits.clear(); return max >= 1; }
+      h.n += 1;
+      return h.n <= max;
+    },
+    /** True when the limit is already used up. Does not count as a request. */
+    spent(key, max, windowMs = 60_000, now = Date.now()) {
+      const h = live(key, windowMs, now);
+      return !!h && h.n >= max;
+    },
   };
 }
 
@@ -67,10 +83,32 @@ function drain(req) {
 const bearer = (req) => /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '';
 
 /**
- * @param {{ db: ReturnType<import('./db.mjs').openDb>, adminKey: string, publicDir: string, appDir?: string, maxStudents?: number }} opts
+ * @param {{ db: ReturnType<import('./db.mjs').openDb>, adminKey: string, publicDir: string, appDir?: string, maxStudents?: number,
+ *   trustProxy?: number, limits?: Partial<typeof LIMITS> }} opts
+ *   trustProxy is the number of reverse proxies in front of this server. 0 (the default) means clients connect directly.
  */
-export function createApp({ db, adminKey, publicDir, appDir, maxStudents = 5000 }) {
-  const allow = limiter();
+export function createApp({ db, adminKey, publicDir, appDir, maxStudents = 5000, trustProxy = 0, limits: custom = {} }) {
+  const limits = { ...LIMITS, ...custom };
+  const rate = limiter();
+
+  /**
+   * The address a request really came from. Each trusted proxy appends the address it saw to
+   * X-Forwarded-For, so with N proxies the client is the Nth entry from the end. Anything further
+   * left was supplied by the client and is ignored. Without a trusted proxy the header is ignored entirely.
+   */
+  function clientAddress(req) {
+    const direct = req.socket.remoteAddress ?? 'unknown';
+    if (!trustProxy) return direct;
+    const chain = String(req.headers['x-forwarded-for'] ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+    return chain.length >= trustProxy ? chain[chain.length - trustProxy].slice(0, 64) : direct;
+  }
+
+  /** The host names this request may legitimately claim: its own Host and, behind a trusted proxy, the one the proxy received. */
+  function ownHosts(req) {
+    const hosts = [req.headers.host];
+    if (trustProxy) hosts.push(String(req.headers['x-forwarded-host'] ?? '').split(',')[0].trim());
+    return hosts.filter(Boolean);
+  }
 
   function send(res, status, body, headers = {}) {
     const json = body !== undefined && typeof body !== 'string' && !Buffer.isBuffer(body);
@@ -97,23 +135,27 @@ export function createApp({ db, adminKey, publicDir, appDir, maxStudents = 5000 
     return { token, exists: stored !== null };
   }
 
+  /** Only wrong keys count against the limit, so a teacher working through a class is never slowed down. */
   function authAdmin(req, ip) {
-    if (!allow(`admin:${ip}`, 30)) throw new HttpError(429, 'Too many requests. Wait a minute.');
+    if (rate.spent(`admin-fail:${ip}`, limits.adminFailures)) throw new HttpError(429, 'Too many wrong keys. Wait a minute.');
     const key = bearer(req);
-    if (!key || !sameSecret(key, adminKey)) throw new HttpError(401, 'Wrong teacher key.');
+    if (!key || !sameSecret(key, adminKey)) {
+      rate.take(`admin-fail:${ip}`, limits.adminFailures);
+      throw new HttpError(401, 'Wrong teacher key.');
+    }
   }
 
   async function route(req, res) {
     const url = new URL(req.url, 'http://localhost');
     const path = url.pathname;
-    const ip = req.socket.remoteAddress ?? 'unknown';
+    const ip = clientAddress(req);
     const method = req.method ?? 'GET';
 
     if (path.startsWith('/api/')) {
-      if (!allow(`api:${ip}`, 240)) throw new HttpError(429, 'Too many requests. Wait a minute.');
+      if (!rate.take(`api:${ip}`, limits.api)) throw new HttpError(429, 'Too many requests. Wait a minute.');
       // State-changing requests must come from this site's own pages (or a non-browser client).
       const origin = req.headers.origin;
-      if (origin && method !== 'GET' && new URL(origin).host !== req.headers.host) throw new HttpError(403, 'Cross-site requests are not allowed.');
+      if (origin && method !== 'GET' && !ownHosts(req).includes(new URL(origin).host)) throw new HttpError(403, 'Cross-site requests are not allowed.');
 
       if (path === '/api/health' && method === 'GET') return send(res, 200, { ok: true, name: 'sat-ascend-server', version: 1 });
 
@@ -123,7 +165,7 @@ export function createApp({ db, adminKey, publicDir, appDir, maxStudents = 5000 
         if (method === 'PUT') {
           const { token, exists } = authStudent(req, id);
           if (!exists) {
-            if (!allow(`register:${ip}`, 300, 3_600_000)) throw new HttpError(429, 'Too many new students from this address.');
+            if (!rate.take(`register:${ip}`, limits.register, 3_600_000)) throw new HttpError(429, 'Too many new students from this address.');
             if (db.count() >= maxStudents) throw new HttpError(507, 'This server is full.');
           }
           const record = toRecord(id, hashToken(token), await readJson(req));
@@ -146,7 +188,7 @@ export function createApp({ db, adminKey, publicDir, appDir, maxStudents = 5000 
 
       if (path === '/api/admin/students' && method === 'GET') {
         authAdmin(req, ip);
-        return send(res, 200, { students: db.list() });
+        return send(res, 200, { students: db.list(maxStudents) });
       }
       const adminOne = /^\/api\/admin\/students\/([^/]+)$/.exec(path);
       if (adminOne) {

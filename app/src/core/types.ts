@@ -141,5 +141,7 @@ export interface AppState {
   attempts: AttemptRecord[];
   tests: TestResult[];
   studyLog: Record<string, number>; // yyyy-mm-dd -> minutes
+  /** Skill ids whose lesson the student has read to the end. Absent in older saves. */
+  lessonsDone?: string[];
   settings: Settings;
 }

@@ -1,7 +1,7 @@
 // Talks to the optional class server. The app works fully without it.
 import { DOMAINS, SKILLS } from '../content';
 import { importState } from '../core/storage';
-import { buildSummary, isIdentity, parseSyncCode, type SyncIdentity } from '../core/sync';
+import { buildSummary, isIdentity, parseSyncCode, uuidFromBytes, type SyncIdentity } from '../core/sync';
 import type { AppState } from '../core/types';
 
 const KEY = 'sat-ascend:sync';
@@ -26,7 +26,7 @@ export function ensureIdentity(): SyncIdentity {
   const existing = loadIdentity();
   if (existing) return existing;
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const identity = { id: crypto.randomUUID(), token: Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('') };
+  const identity = { id: uuidFromBytes(crypto.getRandomValues(new Uint8Array(16))), token: Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('') };
   saveIdentity(identity);
   return identity;
 }
@@ -80,4 +80,13 @@ export async function removeRemote(): Promise<boolean> {
   const me = loadIdentity();
   if (!me) return true;
   try { return (await request(`students/${me.id}`, { method: 'DELETE' }, me.token)).ok; } catch { return false; }
+}
+
+/** Copies text to the clipboard. Returns false where the browser does not allow it (for example on a plain http:// page). */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (!navigator.clipboard) return false;
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch { return false; }
 }

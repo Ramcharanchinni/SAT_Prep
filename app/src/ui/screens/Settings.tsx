@@ -2,13 +2,15 @@ import { useRef, useState } from 'react';
 import { clearState, defaultState, importState } from '../../core/storage';
 import { validateBreakInterval, validateDailyMinutes } from '../../core/guardrails';
 import { useApp } from '../store';
+import { BUILT_IN_COUNT, QUESTIONS } from '../../content';
 import { Card, Modal } from '../components/Bits';
+import { Icon } from '../components/Icon';
 import { SharingCard } from '../components/Sharing';
 import { ThemePicker } from '../components/ThemePicker';
-import { clearIdentity, loadIdentity, removeRemote } from '../sync';
+import { clearIdentity, copyText, loadIdentity, removeRemote } from '../sync';
 
 export function Settings() {
-  const { state, update, replace, go } = useApp();
+  const { state, update, replace, go, content, checkContent } = useApp();
   const [msg, setMsg] = useState('');
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [pending, setPending] = useState<ReturnType<typeof defaultState> | null>(null);
@@ -35,6 +37,13 @@ export function Settings() {
     setPending(res.state);
   }
 
+  async function installHelp() {
+    const copied = await copyText(location.href);
+    setMsg(copied
+      ? 'App link copied. Open it on your phone and choose "Add to Home Screen" to install it.'
+      : `Open ${location.href} on your phone and choose "Add to Home Screen" to install it.`);
+  }
+
   async function wipe() {
     setConfirmWipe(false);
     // Delete the server copy too, so "delete all" means all. If the server cannot be reached, say so and stop.
@@ -49,9 +58,10 @@ export function Settings() {
 
   return (
     <div className="page">
-      <header className="page-head"><div><h1>Settings</h1></div></header>
+      <header className="page-head"><div><div className="eyebrow">Your pack</div><h1>Settings</h1></div></header>
       <Card>
-        <h2>Study plan</h2>
+        <h2><Icon name="target" /> Study plan</h2>
+        <div className="fields">
         <label>Daily goal (minutes)
           <input type="number" min={10} max={120} value={p.dailyMinutes} onChange={(e) => update((s) => ({ ...s, profile: { ...s.profile!, dailyMinutes: validateDailyMinutes(Number(e.target.value)) } }))} />
         </label>
@@ -63,32 +73,52 @@ export function Settings() {
         <label>Test date
           <input type="date" value={p.testDate ?? ''} onChange={(e) => update((s) => ({ ...s, profile: { ...s.profile!, testDate: e.target.value || undefined } }))} />
         </label>
+        </div>
       </Card>
       <Card>
-        <h2>Colour theme</h2>
-        <p className="muted small">Pick the colours you like. You can change them any time.</p>
+        <h2><Icon name="star" /> Colour theme</h2>
+        <p className="muted small">Pick the colours you like. The whole app changes at once, and you can switch any time.</p>
         <ThemePicker />
       </Card>
       <Card>
-        <h2>Reading and wellbeing</h2>
-        <label>Break reminder every (20–50 minutes)
-          <input type="number" min={20} max={50} value={state.settings.breakEveryMinutes} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, breakEveryMinutes: validateBreakInterval(Number(e.target.value)) } }))} />
-        </label>
+        <h2><Icon name="moon" /> Reading and wellbeing</h2>
+        <div className="fields">
+          <label>Break reminder every (20–50 minutes)
+            <input type="number" min={20} max={50} value={state.settings.breakEveryMinutes} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, breakEveryMinutes: validateBreakInterval(Number(e.target.value)) } }))} />
+          </label>
+        </div>
         <label className="check"><input type="checkbox" checked={!!state.settings.largeText} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, largeText: e.target.checked } }))} /> Larger text</label>
         <label className="check"><input type="checkbox" checked={state.settings.lateNightReminder} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, lateNightReminder: e.target.checked } }))} /> Late-night sleep reminder (after 10 pm)</label>
       </Card>
+      <Card>
+        <div className="row between wrap gap"><h2><Icon name="book" /> Question bank</h2><span className="muted small">{QUESTIONS.length} questions</span></div>
+        <p className="muted small">New questions arrive in packs. The app looks for them when it opens, every few hours, and whenever you come back online.</p>
+        {content.packs.length > 0 && (
+          <ul className="pack-list">
+            {content.packs.map((p) => <li key={p.id}><b>{p.title}</b><span className="muted small"> · {p.count} questions · added {p.released}</span></li>)}
+          </ul>
+        )}
+        <div className="row gap wrap">
+          <button className="secondary" disabled={content.phase === 'checking'} onClick={checkContent}>{content.phase === 'checking' ? 'Checking…' : 'Check for new questions'}</button>
+          <span className="muted small" role="status">
+            {content.phase === 'offline' ? 'Could not reach the question packs. You still have every question already on this device.'
+              : content.phase === 'ready' && typeof navigator !== 'undefined' && navigator.onLine === false ? 'You are offline, so this is the saved copy. New questions will arrive when you reconnect.'
+              : content.phase === 'ready' ? `Up to date. ${BUILT_IN_COUNT} built in, ${QUESTIONS.length - BUILT_IN_COUNT} from packs.` : ''}
+          </span>
+        </div>
+      </Card>
       <SharingCard />
       <Card>
-        <h2>Your data</h2>
+        <h2><Icon name="lock" /> Your data</h2>
         <p className="muted small">Your progress is saved on this device. It is sent to a class server only if you turn on sharing above. You can also move it by hand: export here and import the file on another device.</p>
         <div className="row gap wrap">
           <button className="secondary" onClick={exportData}>Export my progress</button>
           <button className="secondary" onClick={() => fileRef.current?.click()}>Import progress</button>
+          <button className="secondary" onClick={installHelp}>Install on phone</button>
           <button className="danger" onClick={() => setConfirmWipe(true)}>Delete all data</button>
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Progress file to import" onChange={(e) => pickFile(e.target.files?.[0])} />
         {msg && <p role="status">{msg}</p>}
-        <button className="ghost" onClick={() => { navigator.clipboard?.writeText(location.href); setMsg('App link copied. Open it on your phone and choose "Add to Home Screen" to install it.'); }}>Install on phone</button>
       </Card>
       {confirmWipe && (
         <Modal title="Delete all progress?" actions={<>

@@ -1,14 +1,17 @@
 {
   "name": "sat-ascend",
   "private": true,
+  "license": "MIT",
   "version": "1.0.0",
   "type": "module",
+  "description": "SAT Ascend student app: an offline-first SAT prep course that saves progress on the student's own device.",
   "scripts": {
     "dev": "vite --host",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/content-manifest.mjs && tsc --noEmit && vite build && node scripts/stamp-sw.mjs",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "content:manifest": "node scripts/content-manifest.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

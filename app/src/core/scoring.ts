@@ -3,7 +3,15 @@
 import type { AppState, Domain, Section, Skill } from './types';
 import { mastery } from './mastery';
 
-export interface SectionEstimate { section: Section; score: number; confidence: 'low' | 'medium' | 'high'; }
+export type Confidence = 'low' | 'medium' | 'high';
+export interface SectionEstimate { section: Section; score: number; confidence: Confidence; }
+
+/** An estimate is shown only after this many answers, so nobody sees a score built on no evidence. */
+export const MIN_ANSWERS_FOR_ESTIMATE = 10;
+
+export function estimateReady(state: AppState): boolean {
+  return state.attempts.length >= MIN_ANSWERS_FOR_ESTIMATE;
+}
 
 export function estimateSection(section: Section, state: AppState, domains: Domain[], skills: Skill[]): SectionEstimate {
   const ds = domains.filter((d) => d.section === section);
@@ -27,7 +35,10 @@ export function estimateSection(section: Section, state: AppState, domains: Doma
 export function estimateTotal(state: AppState, domains: Domain[], skills: Skill[]) {
   const rw = estimateSection('rw', state, domains, skills);
   const math = estimateSection('math', state, domains, skills);
-  return { rw, math, total: rw.score + math.score };
+  // The total is only as trustworthy as its weaker half.
+  const order: Confidence[] = ['low', 'medium', 'high'];
+  const confidence = order[Math.min(order.indexOf(rw.confidence), order.indexOf(math.confidence))];
+  return { rw, math, total: rw.score + math.score, confidence };
 }
 
 /** Scaled score for a two-module adaptive mini-test. Routing to the harder module raises the ceiling. */

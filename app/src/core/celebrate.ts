@@ -2,6 +2,7 @@
 import type { AppState, Skill } from './types';
 import { badges, newlyEarned } from './badges';
 import { isMastered } from './mastery';
+import { rankOf } from './rank';
 import { goalReachedToday } from './today';
 
 export interface Celebration { id: string; icon: string; title: string; detail: string; big?: boolean; }
@@ -10,6 +11,10 @@ export function celebrations(before: AppState, after: AppState, skills: Skill[],
   const out: Celebration[] = [];
   if (after.unlockedStage > before.unlockedStage) {
     out.push({ id: `stage-${after.unlockedStage}`, icon: 'flag', title: `Stage ${after.unlockedStage} unlocked!`, detail: 'New skills are open on your course map.', big: true });
+  }
+  const rank = rankOf(after);
+  if (rank.level > rankOf(before).level) {
+    out.push({ id: `rank-${rank.level}`, icon: 'compass', title: `New rank: ${rank.name}`, detail: 'Every question you try moves you up the trail.', big: true });
   }
   for (const s of skills) {
     if (isMastered(after.skills[s.id]) && !isMastered(before.skills[s.id])) {

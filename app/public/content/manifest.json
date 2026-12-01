@@ -1,0 +1,13 @@
+{
+  "version": "937c6bc01446",
+  "packs": [
+    {
+      "id": "2026-11",
+      "file": "2026-11.json",
+      "title": "November 2026",
+      "released": "2026-11-28",
+      "count": 42,
+      "sha": "708dddd0690d032d"
+    }
+  ]
+}

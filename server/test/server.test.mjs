@@ -143,6 +143,66 @@ test('the dashboard page is served and path traversal is blocked', async () => {
   assert.equal((await call('/api/nope')).status, 404);
 });
 
+/** A second server with its own settings, for the tests that need tiny limits or a proxy in front. */
+async function withApp(opts, run) {
+  const d = openDb(':memory:');
+  const srv = createApp({ db: d, adminKey: ADMIN, publicDir, ...opts });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${srv.address().port}`;
+  try { await run((path, init = {}) => fetch(url + path, init)); } finally { srv.close(); d.close(); }
+}
+
+test('only wrong teacher keys are rate limited', async () => {
+  await withApp({ limits: { adminFailures: 3 } }, async (get) => {
+    const key = (k) => ({ headers: { Authorization: `Bearer ${k}` } });
+    for (let i = 0; i < 10; i++) assert.equal((await get('/api/admin/students', key(ADMIN))).status, 200, 'the right key is never slowed down');
+    for (let i = 0; i < 3; i++) assert.equal((await get('/api/admin/students', key('wrong-key-wrong-key-wrong'))).status, 401);
+    assert.equal((await get('/api/admin/students', key('wrong-key-wrong-key-wrong'))).status, 429);
+    assert.equal((await get('/api/admin/students', key(ADMIN))).status, 429, 'guessing stays locked out for the rest of the minute');
+  });
+});
+
+test('without a trusted proxy, forwarded headers are ignored', async () => {
+  await withApp({ limits: { api: 3 } }, async (get) => {
+    for (let i = 0; i < 3; i++) assert.equal((await get('/api/health', { headers: { 'X-Forwarded-For': `10.0.0.${i}` } })).status, 200);
+    assert.equal((await get('/api/health', { headers: { 'X-Forwarded-For': '10.0.0.99' } })).status, 429, 'a made-up address does not earn a fresh allowance');
+  });
+  await withApp({}, async (get) => {
+    const res = await get(`/api/students/${randomUUID()}`, { method: 'PUT', body: JSON.stringify({ state: state(), summary }),
+      headers: { Authorization: `Bearer ${newToken()}`, 'Content-Type': 'application/json', Origin: 'https://class.example', 'X-Forwarded-Host': 'class.example' } });
+    assert.equal(res.status, 403, 'a forwarded host name is not believed unless a proxy is trusted');
+  });
+});
+
+test('behind a trusted proxy, each student has their own allowance and the public site name is accepted', async () => {
+  await withApp({ trustProxy: 1, limits: { api: 3 } }, async (get) => {
+    const from = (ip) => ({ headers: { 'X-Forwarded-For': `203.0.113.7, ${ip}` } }); // the proxy appends the address it saw
+    for (let i = 0; i < 3; i++) assert.equal((await get('/api/health', from('10.0.0.1'))).status, 200);
+    assert.equal((await get('/api/health', from('10.0.0.1'))).status, 429);
+    assert.equal((await get('/api/health', from('10.0.0.2'))).status, 200, 'another student is not affected');
+    // The left-hand entry is whatever the client claimed, so changing it must not help.
+    assert.equal((await get('/api/health', { headers: { 'X-Forwarded-For': '198.51.100.1, 10.0.0.1' } })).status, 429);
+
+    const put = (headers) => get(`/api/students/${randomUUID()}`, { method: 'PUT', body: JSON.stringify({ state: state(), summary }),
+      headers: { Authorization: `Bearer ${newToken()}`, 'Content-Type': 'application/json', 'X-Forwarded-For': '10.0.0.3', ...headers } });
+    assert.equal((await put({ Origin: 'https://class.example', 'X-Forwarded-Host': 'class.example' })).status, 201);
+    assert.equal((await put({ Origin: 'https://evil.example', 'X-Forwarded-Host': 'class.example' })).status, 403);
+  });
+});
+
+test('the teacher list is not cut short', async () => {
+  await withApp({ maxStudents: 3 }, async (get) => {
+    for (let i = 0; i < 3; i++) {
+      const res = await get(`/api/students/${randomUUID()}`, { method: 'PUT', body: JSON.stringify({ state: state(), summary }), headers: { Authorization: `Bearer ${newToken()}`, 'Content-Type': 'application/json' } });
+      assert.equal(res.status, 201);
+    }
+    const full = await get(`/api/students/${randomUUID()}`, { method: 'PUT', body: JSON.stringify({ state: state(), summary }), headers: { Authorization: `Bearer ${newToken()}`, 'Content-Type': 'application/json' } });
+    assert.equal(full.status, 507);
+    const list = await (await get('/api/admin/students', { headers: { Authorization: `Bearer ${ADMIN}` } })).json();
+    assert.equal(list.students.length, 3);
+  });
+});
+
 test('validation helpers', () => {
   assert.equal(cleanNickname('  Math   Fox '), 'Math Fox');
   assert.throws(() => cleanNickname('<script>'), ValidationError);

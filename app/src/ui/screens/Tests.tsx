@@ -8,7 +8,7 @@ export function Tests() {
   const label: Record<string, string> = { diagnostic: 'Placement check', checkpoint: 'Checkpoint', 'mock-rw': 'R&W mini-test', 'mock-math': 'Math mini-test' };
   return (
     <div className="page">
-      <header className="page-head"><div><h1>Tests</h1><p className="muted">Timed, adaptive practice that works like test day.</p></div></header>
+      <header className="page-head"><div><div className="eyebrow">Summit attempts</div><h1>Tests</h1><p className="muted">Timed, adaptive practice that works like test day.</p></div></header>
       <div className="grid2">
         <Card><h2><Icon name="book" /> Reading & Writing</h2><p className="muted small">2 adaptive modules · about 10 min each</p><button className="primary full" onClick={() => go({ name: 'mock', section: 'rw' })}>Start mini-test</button></Card>
         <Card><h2><Icon name="ruler" /> Math</h2><p className="muted small">2 adaptive modules · about 13 min each</p><button className="primary full" onClick={() => go({ name: 'mock', section: 'math' })}>Start mini-test</button></Card>
@@ -25,7 +25,7 @@ export function Tests() {
                 <td>{new Date(t.at).toLocaleDateString()}</td>
                 <td>{label[t.kind]}{t.stage ? ` ${t.stage}` : ''}</td>
                 <td>{t.correct}/{t.total}</td>
-                <td>{t.scaled ? `≈ ${t.scaled}` : t.passed === undefined ? '' : t.passed ? 'passed' : 'retry'}</td>
+                <td>{t.scaled ? `≈ ${t.scaled}` : t.passed === undefined ? '' : t.passed ? 'Passed' : 'Try again'}</td>
               </tr>
             ))}
           </tbody>

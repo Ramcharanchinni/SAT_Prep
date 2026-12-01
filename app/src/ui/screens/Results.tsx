@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PlayerResult } from '../components/QuestionPlayer';
-import { Card, Multiline } from '../components/Bits';
+import { POINTS } from '../../core/rank';
+import { Card, Multiline, Pill } from '../components/Bits';
 import { Icon } from '../components/Icon';
 
 const L = ['A', 'B', 'C', 'D'];
@@ -16,9 +17,19 @@ function correctText(r: PlayerResult): string {
 
 export function Results({ title, results, headline, children, onDone }: { title: string; results: PlayerResult[]; headline?: ReactNode; children?: ReactNode; onDone: () => void }) {
   const correct = results.filter((r) => r.correct).length;
+  // Every question the student actually answered earns trail points, right or wrong.
+  const answered = results.filter((r) => r.response !== '').length;
+  const earned = correct * POINTS.correct + (answered - correct) * POINTS.attempt;
   return (
     <div className="page">
-      <header className="page-head"><div><h1>{title}</h1><p className="muted">{correct} of {results.length} correct ({results.length ? Math.round((correct / results.length) * 100) : 0}%)</p></div></header>
+      <header className="page-head">
+        <div>
+          <div className="eyebrow">Trail report</div>
+          <h1>{title}</h1>
+          <p className="muted">{correct} of {results.length} correct ({results.length ? Math.round((correct / results.length) * 100) : 0}%)</p>
+        </div>
+        {earned > 0 && <Pill tone="brand"><Icon name="compass" size={14} /> +{earned} trail points</Pill>}
+      </header>
       {headline && <Card className="headline">{headline}</Card>}
       {children}
       <Card>

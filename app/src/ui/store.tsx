@@ -5,15 +5,20 @@ import { loadState, saveState } from '../core/storage';
 import { normalizeTheme, themeById } from '../core/themes';
 import { SKILLS } from '../content';
 import { pushState } from './sync';
+import { checkForContent, type ContentStatus } from './contentUpdates';
+
+const CONTENT_CHECK_MS = 6 * 60 * 60 * 1000; // while the app stays open, look for new questions every 6 hours
 
 export type SyncStatus = { phase: 'off' | 'waiting' | 'saving' | 'saved' | 'error'; at?: string; error?: string };
 
 export type Route =
   | { name: 'home' }
+  | { name: 'courses' }
+  | { name: 'subject'; domainId: string }
   | { name: 'course' }
   | { name: 'lesson'; skillId: string }
   | { name: 'practice-hub' }
-  | { name: 'session'; kind: 'practice' | 'review' | 'checkpoint' | 'diagnostic'; skillId?: string; stage?: number }
+  | { name: 'session'; kind: 'practice' | 'review' | 'checkpoint' | 'diagnostic' | 'course'; skillId?: string; stage?: number; domainId?: string }
   | { name: 'tests' }
   | { name: 'mock'; section: 'rw' | 'math' }
   | { name: 'progress' }
@@ -23,10 +28,11 @@ export type Route =
 // Browsing screens get their own URL so the browser Back button and bookmarks work.
 // Sessions and mock tests are deliberately left out: reloading or going "back" into
 // one would silently restart it.
-const PLAIN = ['home', 'course', 'practice-hub', 'tests', 'progress', 'settings'] as const;
+const PLAIN = ['home', 'courses', 'course', 'practice-hub', 'tests', 'progress', 'settings'] as const;
 
 export function routeToHash(r: Route): string | null {
   if (r.name === 'lesson') return `#/lesson/${encodeURIComponent(r.skillId)}`;
+  if (r.name === 'subject') return `#/courses/${encodeURIComponent(r.domainId)}`;
   if (r.name === 'session' || r.name === 'mock') return null;
   return `#/${r.name}`;
 }
@@ -34,7 +40,8 @@ export function routeToHash(r: Route): string | null {
 export function hashToRoute(hash: string): Route | null {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (!parts.length) return null;
-  if (parts[0] === 'lesson' && parts[1]) return { name: 'lesson', skillId: decodeURIComponent(parts[1]) };
+  if (parts[0] === 'lesson' && parts[1] && parts.length === 2) return { name: 'lesson', skillId: decodeURIComponent(parts[1]) };
+  if (parts[0] === 'courses' && parts[1] && parts.length === 2) return { name: 'subject', domainId: decodeURIComponent(parts[1]) };
   const plain = PLAIN.find((n) => n === parts[0]);
   return plain && parts.length === 1 ? { name: plain } : null;
 }
@@ -52,9 +59,12 @@ interface Ctx {
   sessionMinutes: number;
   addSessionSeconds: (s: number) => void;
   resetSession: () => void;
-  /** Wins waiting to be shown (stage unlocked, skill mastered, goal reached, badge earned). */
+  /** Question packs loaded on top of the built-in bank. */
+  content: ContentStatus;
+  checkContent: () => void;
   /** Progress sharing with the class server (opt-in). */
   sync: SyncStatus;
+  /** The next win waiting to be shown (stage unlocked, skill mastered, goal reached, badge earned, new questions). */
   celebration: Celebration | undefined;
   dismissCelebration: () => void;
 }
@@ -68,6 +78,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [queue, setQueue] = useState<Celebration[]>([]);
   const [sync, setSync] = useState<SyncStatus>({ phase: 'off' });
+  const [content, setContent] = useState<ContentStatus>({ phase: 'idle', packs: [], fresh: 0 });
   const prev = useRef<AppState>(state);
   const silent = useRef(false);
   const first = useRef(true);
@@ -84,6 +95,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const wins = celebrations(before, state, SKILLS);
     if (wins.length) setQueue((q) => [...q, ...wins.filter((w) => !q.some((x) => x.id === w.id))]);
   }, [state]);
+
+  // New questions: check at start-up, every few hours, and when the device comes back online.
+  const checkContent = useCallback(() => {
+    setContent((c) => ({ ...c, phase: 'checking' }));
+    checkForContent().then((status) => {
+      setContent(status);
+      if (status.fresh > 0) {
+        setQueue((q) => [...q.filter((x) => x.id !== 'content'), { id: 'content', icon: 'book', title: `${status.fresh} new question${status.fresh === 1 ? '' : 's'} added`, detail: 'Fresh practice is ready in your course.' }]);
+      }
+    });
+  }, []);
+  useEffect(() => {
+    checkContent();
+    const timer = setInterval(checkContent, CONTENT_CHECK_MS);
+    window.addEventListener('online', checkContent);
+    return () => { clearInterval(timer); window.removeEventListener('online', checkContent); };
+  }, [checkContent]);
 
   // Opt-in sharing: a short pause after the last change, then one upload of the whole state.
   const sharing = !!state.settings.syncEnabled && !!state.profile;
@@ -109,7 +137,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const theme = themeById(normalizeTheme(state.settings.theme));
     document.documentElement.dataset.theme = theme.id;
     // Keep the browser's own chrome (address bar, installed-app title bar) in step with the theme.
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.id === 'night' ? theme.preview.paper : theme.preview.highlight);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.dark ? theme.preview.paper : theme.preview.highlight);
   }, [state.settings.theme]);
 
   // Browser Back / Forward and hand-edited URLs.
@@ -142,10 +170,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     sessionMinutes: sessionSeconds / 60,
     addSessionSeconds: (s) => setSessionSeconds((x) => x + s),
     resetSession: () => setSessionSeconds(0),
-    sync,
+    sync, content, checkContent,
     celebration: queue[0],
     dismissCelebration,
-  }), [state, update, replace, route, routeKey, go, sessionSeconds, queue, dismissCelebration, sync]);
+  }), [state, update, replace, route, routeKey, go, sessionSeconds, queue, dismissCelebration, sync, content, checkContent]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

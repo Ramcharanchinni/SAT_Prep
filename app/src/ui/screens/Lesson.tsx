@@ -1,16 +1,23 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { markLessonDone } from '../../core/session';
 import { domainById, skillById } from '../../content';
 import { useApp } from '../store';
 import { Card, Dots, Pill } from '../components/Bits';
 
+const LAST_STEP = 5; // six steps, counted from 0
+
 /** A lesson is taught one short step at a time instead of one long page. */
 export function Lesson({ skillId }: { skillId: string }) {
-  const { go } = useApp();
+  const { go, update } = useApp();
   const [step, setStep] = useState(0);
   const [shown, setShown] = useState(1); // worked-example steps revealed so far
   const [pick, setPick] = useState<number | null>(null); // "spot the trap" self-check
+  // Reaching the final step counts as finishing the lesson; the subject course then shows it as done.
+  useEffect(() => {
+    if (step === LAST_STEP && skillById.has(skillId)) update((s) => markLessonDone(s, skillId));
+  }, [step, skillId, update]);
   const sk = skillById.get(skillId);
-  if (!sk) return <div className="page"><p>Lesson not found.</p><button className="primary" onClick={() => go({ name: 'course' })}>Back to the course</button></div>;
+  if (!sk) return <div className="page"><p>Lesson not found.</p><button className="primary" onClick={() => go({ name: 'courses' })}>Back to the course</button></div>;
   const d = domainById.get(sk.domainId)!;
   const L = sk.lesson;
   const ex = L.workedExample;
@@ -57,7 +64,7 @@ export function Lesson({ skillId }: { skillId: string }) {
 
   return (
     <div className="page lesson">
-      <button className="ghost" onClick={() => go({ name: 'course' })}>← Course</button>
+      <button className="ghost" onClick={() => go({ name: 'subject', domainId: sk.domainId })}>← {d.name}</button>
       <header className="page-head">
         <div>
           <div className="row gap wrap"><Pill tone={d.section}>{d.section === 'math' ? 'Math' : 'Reading & Writing'}</Pill><Pill>{d.name}</Pill><Pill>Stage {sk.stage}</Pill></div>
@@ -70,7 +77,7 @@ export function Lesson({ skillId }: { skillId: string }) {
         <h2>{cur.title}</h2>
         {cur.body}
       </Card>
-      <div className="row gap between actions">
+      <div className="row gap between">
         <button className="secondary" disabled={step === 0} onClick={() => setStep(step - 1)}>← Back</button>
         {last
           ? <button className="primary" onClick={() => go({ name: 'session', kind: 'practice', skillId })}>Practice this skill →</button>

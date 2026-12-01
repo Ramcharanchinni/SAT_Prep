@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { QUESTIONS } from '../../content';
-import { buildModule } from '../../core/adaptive';
+import { arrangeAll, buildModule } from '../../core/adaptive';
 import { recordTest } from '../../core/session';
 import { ROUTING_THRESHOLD, scaleAdaptiveTest } from '../../core/scoring';
 import type { Question } from '../../core/types';
@@ -15,7 +15,7 @@ const PER_Q_SECONDS = { rw: 71, math: 95 }; // real test: 32 min / 27 Q and 35 m
 export function Mock({ section }: { section: 'rw' | 'math' }) {
   const { update, go } = useApp();
   const [phase, setPhase] = useState<'intro' | 'm1' | 'm2' | 'done'>('intro');
-  const [m1] = useState<Question[]>(() => buildModule(section, 'm1', QUESTIONS, new Set()));
+  const [m1] = useState<Question[]>(() => arrangeAll(buildModule(section, 'm1', QUESTIONS, new Set())));
   const [m1Res, setM1Res] = useState<PlayerResult[]>([]);
   const [m2, setM2] = useState<Question[]>([]);
   const [route, setRoute] = useState<'easier' | 'harder'>('easier');
@@ -48,7 +48,7 @@ export function Mock({ section }: { section: 'rw' | 'math' }) {
         const rate = res.filter((r) => r.correct).length / res.length;
         const rt = rate >= ROUTING_THRESHOLD ? 'harder' : 'easier';
         setM1Res(res); setRoute(rt);
-        setM2(buildModule(section, rt, QUESTIONS, new Set(m1.map((q) => q.id))));
+        setM2(arrangeAll(buildModule(section, rt, QUESTIONS, new Set(m1.map((q) => q.id)))));
         setPhase('m2');
       }} />;
   }

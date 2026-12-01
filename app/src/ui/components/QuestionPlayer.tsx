@@ -49,6 +49,7 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
   const [remaining, setRemaining] = useState(timeLimitSec ?? 0);
   const [snoozeUntil, setSnoozeUntil] = useState(0); // session minutes
   const [dialog, setDialog] = useState<'exit' | 'submit' | null>(null);
+  const [run, setRun] = useState(0); // correct answers in a row in this session (learn mode)
   const started = useRef(Date.now());
   const spent = useRef<Record<number, number>>({}); // seconds per question index (test mode)
   const finished = useRef(false);
@@ -74,6 +75,31 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
   }, [remaining]);
 
   const isCorrect = useMemo(() => (q ? isRight(q, responseOf(q, selected, spr)) : false), [q, selected, spr]);
+
+  // Keyboard shortcuts for laptops: A to D (or 1 to 4) choose, H asks for a hint, Enter checks or moves on.
+  // The handler lives in a ref so the one listener always sees the latest question and answer.
+  const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
+  onKey.current = (e) => {
+    if (!q || dialog || e.metaKey || e.ctrlKey || e.altKey) return;
+    const el = e.target as HTMLElement | null;
+    const tag = el?.tagName ?? '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return; // typing an answer, not giving a command
+    const k = e.key.toLowerCase();
+    const choice = k.length === 1 ? Math.max('abcd'.indexOf(k), '1234'.indexOf(k)) : -1;
+    if (choice >= 0 && q.type === 'mcq' && !submitted) { e.preventDefault(); setSelected(isTest && selected === choice ? null : choice); return; }
+    if (k === 'h' && !isTest && !submitted && hintsUsed < q.hints.length) { e.preventDefault(); setHintsUsed(hintsUsed + 1); return; }
+    if (k !== 'enter' || tag === 'BUTTON') return; // Enter on a focused button presses that button and nothing else
+    e.preventDefault();
+    const atEnd = idx + 1 >= questions.length;
+    if (isTest) { if (atEnd) trySubmit(); else jump(idx + 1); }
+    else if (!submitted) check();
+    else nextLearn();
+  };
+  useEffect(() => {
+    const handle = (e: KeyboardEvent) => onKey.current(e);
+    window.addEventListener('keydown', handle);
+    return () => window.removeEventListener('keydown', handle);
+  }, []);
 
   if (!q) return null;
 
@@ -103,6 +129,7 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
     setResults([...results, { question: q, response: responseOf(q, selected, spr), correct: isCorrect, hintsUsed, seconds }]);
     app.addSessionSeconds(seconds);
     app.update((s) => recordAnswer(s, { question: q, correct: isCorrect, hintsUsed, seconds }));
+    setRun(isCorrect ? run + 1 : 0);
     setSubmitted(true);
   }
 
@@ -181,7 +208,17 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
           <Pill>{idx + 1} / {questions.length}</Pill>
         </div>
       </div>
-      <div className="bar thin"><div className="bar-fill good" style={{ width: `${progress * 100}%` }} /></div>
+      {isTest ? (
+        <div className="bar thin"><div className="bar-fill good" style={{ width: `${progress * 100}%` }} /></div>
+      ) : (
+        // In practice the progress line is a trail: one waypoint per question, marked as you pass it.
+        <ol className="steps" aria-label={`Question ${idx + 1} of ${questions.length}`}>
+          {questions.map((_, i) => {
+            const past = results[i];
+            return <li key={i} className={past ? (past.correct ? 'ok' : 'no') : i === idx ? 'cur' : ''}>{past ? <Icon name={past.correct ? 'check' : 'cross'} size={12} /> : i + 1}</li>;
+          })}
+        </ol>
+      )}
 
       {isTest && (
         <nav className="qnav" aria-label="Questions in this test">
@@ -245,7 +282,10 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
 
           {submitted && (
             <div className={`feedback ${isCorrect ? 'ok pop' : 'no'}`} role="status">
-              <strong>{feedbackMessage(isCorrect, idx + q.id.length)}</strong>
+              <div className="row between gap wrap">
+                <strong>{feedbackMessage(isCorrect, idx + q.id.length)}</strong>
+                {isCorrect && run >= 2 && <span className="combo"><Icon name="bolt" size={16} /> {run} in a row</span>}
+              </div>
               {!isCorrect && q.type === 'spr' && <div>Correct answer: <b>{q.answer[0]}</b></div>}
               {!isCorrect && q.type === 'mcq' && selected !== null && q.whyWrong?.[selected] && (
                 <div className="why">Why {LETTERS[selected]} is wrong: {q.whyWrong[selected]}</div>
@@ -262,7 +302,7 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
 
           {isTest ? (
             <div className="row gap between wrap actions">
-              <button className={flagged.includes(idx) ? 'secondary' : 'ghost'} onClick={toggleFlag} aria-pressed={flagged.includes(idx)}>
+              <button className="secondary" onClick={toggleFlag} aria-pressed={flagged.includes(idx)}>
                 <Icon name="flag" size={18} /> {flagged.includes(idx) ? 'Flagged' : 'Flag for review'}
               </button>
               <div className="row gap">
@@ -284,6 +324,8 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
           )}
         </div>
       </div>
+
+      <p className="keys-tip small muted"><Icon name="keyboard" size={16} /> {q.type === 'mcq' ? 'Keys: A to D choose' : 'Keys'}{isTest ? ' · Enter moves on' : ' · H gives a hint · Enter checks'}</p>
 
       {dialog === 'exit' && (
         <Modal title="Leave this session?" actions={<>

@@ -31,6 +31,10 @@ const P: Record<string, ReactNode> = {
   sprout: <><path d="M12 21v-9" /><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6z" /><path d="M12 15c0-3 2-5 6-5 0 3-2 5-6 5z" /></>,
   warn: <><path d="M12 4 2.5 20h19z" /><path d="M12 10v4" /><path d="M12 17v.5" /></>,
   key: <><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9" /><path d="m16 7 3 3" /></>,
+  map: <><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14" /><path d="M15 6v14" /></>,
+  signpost: <><path d="M12 3v18" /><path d="M5 6h11l3 2.5-3 2.5H5z" /><path d="M8 21h8" /></>,
+  pack: <><rect x="6" y="8" width="12" height="13" rx="3" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /><path d="M9 14h6" /></>,
+  keyboard: <><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M7 10h.5" /><path d="M11 10h.5" /><path d="M15 10h.5" /><path d="M8 14h8" /></>,
 };
 
 export type IconName = keyof typeof P;

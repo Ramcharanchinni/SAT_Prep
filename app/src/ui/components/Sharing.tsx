@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { makeSyncCode } from '../../core/sync';
 import { useApp } from '../store';
-import { clearIdentity, ensureIdentity, loadIdentity, pullState, removeRemote, saveIdentity, serverAvailable } from '../sync';
+import { clearIdentity, copyText, ensureIdentity, loadIdentity, pullState, removeRemote, saveIdentity, serverAvailable } from '../sync';
 import { Card, Modal, Pill } from './Bits';
 import { Icon } from './Icon';
 
@@ -56,8 +56,8 @@ export function SharingCard() {
   const identity = loadIdentity();
 
   function toggle(next: boolean) {
-    if (next) ensureIdentity();
     setNote('');
+    if (next) { try { ensureIdentity(); } catch { setNote('Sharing could not be set up in this browser. Your progress is still saved on this device.'); return; } }
     update((s) => ({ ...s, settings: { ...s.settings, syncEnabled: next } }));
   }
 
@@ -94,7 +94,7 @@ export function SharingCard() {
           {showCode && <code className="code-box">{makeSyncCode(identity)}</code>}
           <div className="row gap wrap">
             <button className="secondary" onClick={() => setShowCode(!showCode)}>{showCode ? 'Hide code' : 'Show my sync code'}</button>
-            {showCode && <button className="ghost" onClick={() => { navigator.clipboard?.writeText(makeSyncCode(identity)).then(() => setNote('Sync code copied.'), () => setNote('Could not copy. Select the code and copy it by hand.')); }}>Copy</button>}
+            {showCode && <button className="ghost" onClick={() => { copyText(makeSyncCode(identity)).then((ok) => setNote(ok ? 'Sync code copied.' : 'Could not copy. Select the code and copy it by hand.')); }}>Copy</button>}
           </div>
         </div>
       )}

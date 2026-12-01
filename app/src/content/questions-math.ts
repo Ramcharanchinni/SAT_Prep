@@ -9,7 +9,7 @@ export const MATH_QUESTIONS: Question[] = [
     choices: ['3', '5', '7', '9'], answer: 1,
     hints: ['Undo the +7 first.', 'Subtract 7 from both sides: 3x = 15. Now undo the multiplication.'],
     explanation: 'Subtract 7 from both sides: 3x = 15. Divide both sides by 3: x = 5. Check: 3(5) + 7 = 22. ✔',
-    whyWrong: ['3 comes from dividing 22 by 7 and rounding. That is not a valid step.', null, '7 is the constant in the equation, not the solution.', '9 comes from adding 7 instead of subtracting: (22 + 7)/3 ≈ 9.7.'],
+    whyWrong: ['3 comes from dividing 22 by 7 and rounding. That is not a valid step.', null, '7 is the constant in the equation, not the solution.', '9 is close to what you get if you add 7 instead of subtracting it: (22 + 7)/3 ≈ 9.7, which is not even a whole number. Subtract 7 first.'],
   },
   {
     id: 'q-lin-2', skillId: 'm-lin-eq', difficulty: 2, type: 'spr',
@@ -42,7 +42,7 @@ export const MATH_QUESTIONS: Question[] = [
     choices: ['12', '15', '18', '20'], answer: 1,
     hints: ['Find the flour needed per batch.', '3/2 = 1.5 cups per batch. Multiply by 10.'],
     explanation: 'Set up the proportion 3/2 = x/10. Cross-multiply: 2x = 30, so x = 15 cups.',
-    whyWrong: ['12 adds 9 to 3 instead of scaling.', null, '18 uses 3 cups for every batch beyond the second.', '20 is 2 × 10. That uses the batch count, not the flour.'],
+    whyWrong: ['12 adds the two batch counts (2 + 10) instead of using the rate.', null, '18 cups for 10 batches would be 1.8 cups per batch, but the rate is 3 ÷ 2 = 1.5 cups per batch.', '20 is 2 × 10. That uses the batch count, not the flour.'],
   },
   {
     id: 'q-rat-2', skillId: 'm-ratios', difficulty: 2, type: 'mcq',
@@ -274,7 +274,7 @@ export const MATH_QUESTIONS: Question[] = [
     choices: ['−3', '3', '−9', '9'], answer: 0,
     hints: ['No solution means the lines are parallel: the coefficients are proportional but the constants are not.', 'Multiply the first equation by 3: 6x − 3ky = 15. Compare its y-coefficient to 9.'],
     explanation: 'Multiply the first equation by 3: 6x − 3ky = 15. For parallel lines, the y-coefficients must match: −3k = 9 → k = −3. The constants (15 vs. 4) differ, so the lines are parallel and distinct, and there is no solution.',
-    whyWrong: [null, 'With k = 3 the slopes differ, so there is one solution.', '−9 forgets to divide by 3.', '9 ignores both the scaling and the sign.'],
+    whyWrong: [null, 'With k = 3 the slopes differ, so there is one solution.', '−9 sets −k = 9 without first scaling the first equation by 3. With k = −9 the lines are not parallel, so there is one solution.', '9 ignores both the scaling and the sign.'],
   },
   {
     id: 'q-sys-5', skillId: 'm-systems', difficulty: 5, type: 'spr',
@@ -391,7 +391,7 @@ export const MATH_QUESTIONS: Question[] = [
     explanation: 'P(H) = 1/2 for each flip. Independent events multiply: (1/2)³ = 1/8 = 0.125.',
   },
   {
-    id: 'q-prob-4', skillId: 'm-probability', difficulty: 4, type: 'mcq',
+    id: 'q-prob-4', skillId: 'm-probability', difficulty: 2, type: 'mcq',
     prompt: 'The probability of rain tomorrow is 0.3 and the probability of strong wind is 0.5. If the two events are independent, what is the probability of both rain and strong wind?',
     choices: ['0.8', '0.15', '0.2', '0.35'], answer: 1,
     hints: ['For independent events, P(A and B) = P(A) × P(B).'],
@@ -426,7 +426,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['This fits x = 0 and x = 1 only. At x = 2 it gives 18, not 24.', null, 'f(0) would be 2, not 6.', 'f(0) would be 0.'],
   },
   {
-    id: 'q-expo-4', skillId: 'm-exponential', difficulty: 5, type: 'spr',
+    id: 'q-expo-4', skillId: 'm-exponential', difficulty: 3, type: 'spr',
     prompt: 'A substance has a half-life of 6 hours. If a sample starts at 80 grams, how many grams remain after 18 hours?',
     answer: ['10'],
     hints: ['How many half-lives fit in 18 hours?', '18 ÷ 6 = 3 half-lives.'],
@@ -486,7 +486,7 @@ export const MATH_QUESTIONS: Question[] = [
   },
   {
     id: 'q-sc-2', skillId: 'm-scatter', difficulty: 3, type: 'spr',
-    prompt: 'Using the model y = 2.5x + 30, what is the predicted plant height, in cm, after 8 weeks?',
+    prompt: 'A line of best fit for plant height y (in cm) after x weeks is y = 2.5x + 30. What is the predicted plant height, in cm, after 8 weeks?',
     answer: ['50'],
     hints: ['Substitute x = 8.'],
     explanation: 'To make a prediction, substitute the x-value into the model: y = 2.5(8) + 30 = 20 + 30 = 50 cm. In context, the plant starts at about 30 cm and gains about 2.5 cm per week, so after 8 weeks it gains 20 cm.',
@@ -542,7 +542,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['A remainder of 0 would mean (x − 2) is a factor.', null, 'A sign slip, or evaluating p(−2) partially.', 'An arithmetic slip.'],
   },
   {
-    id: 'q-nl-5', skillId: 'm-nonlinear', difficulty: 4, type: 'mcq',
+    id: 'q-nl-5', skillId: 'm-nonlinear', difficulty: 2, type: 'mcq',
     prompt: 'If f(x) = 2x + 1 and g(x) = x² − 3, what is f(g(2))?',
     choices: ['3', '22', '5', '9'], answer: 0,
     hints: ['Work from the inside out: find g(2) first.'],
@@ -567,7 +567,7 @@ export const MATH_QUESTIONS: Question[] = [
     explanation: 'Group the terms: (x² + 8x + 16) + (y² − 10y + 25) = −32 + 16 + 25 = 9. So (x + 4)² + (y − 5)² = 9 and r = 3.',
   },
   {
-    id: 'q-cir-3', skillId: 'm-circles', difficulty: 5, type: 'mcq',
+    id: 'q-cir-3', skillId: 'm-circles', difficulty: 3, type: 'mcq',
     prompt: 'A circle has a radius of 9. What is the length of an arc with a central angle of 80°?',
     choices: ['2π', '4π', '8π', '18π'], answer: 1,
     hints: ['Arc length = (θ/360) × 2πr.'],

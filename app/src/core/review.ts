@@ -13,6 +13,10 @@ export function scheduleReview(queue: ReviewItem[], questionId: string, correct:
   return [...rest, { questionId, box, due }];
 }
 
-export function dueReviews(queue: ReviewItem[], now = new Date()): ReviewItem[] {
-  return queue.filter((r) => new Date(r.due).getTime() <= now.getTime());
+/**
+ * Reviews that are due now. Pass `has` to leave out questions that are not in the bank at the
+ * moment (a content pack that has not loaded), so a count always matches what a session can show.
+ */
+export function dueReviews(queue: ReviewItem[], now = new Date(), has?: (questionId: string) => boolean): ReviewItem[] {
+  return queue.filter((r) => new Date(r.due).getTime() <= now.getTime() && (!has || has(r.questionId)));
 }
