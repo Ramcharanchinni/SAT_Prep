@@ -1,6 +1,9 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app.mjs';
@@ -422,6 +425,34 @@ test('sign-up stops at the server\'s limit, and cross-site sign-in is refused', 
     const res = await get('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: 'mathfox', password: PASSWORD }), headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' } });
     assert.equal(res.status, 403);
   });
+});
+
+test('the backup command writes a complete copy of the database, including changes not yet merged into the main file', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sat-backup-test-'));
+  try {
+    // A real database file that is still open, as it is while the server runs.
+    const live = openDb(join(dir, 'sat-ascend.db'));
+    const id = randomUUID();
+    live.save(toRecord(id, 'a'.repeat(64), { state: state(), summary }));
+    live.createAccount({ username: 'backedup', studentId: id, passwordHash: 'x', recoveryHash: 'y', now: new Date().toISOString() });
+    const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'backup.mjs');
+    const out = execFileSync(process.execPath, ['--no-warnings', script], { env: { ...process.env, SAT_DATA_DIR: dir }, encoding: 'utf8' });
+    live.close();
+    const files = readdirSync(join(dir, 'backups'));
+    assert.equal(files.length, 1);
+    assert.match(files[0], /^sat-ascend-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ\.db$/);
+    assert.ok(out.includes(files[0]), 'the command says where the copy is');
+    const copy = openDb(join(dir, 'backups', files[0]));
+    assert.equal(copy.list()[0].nickname, 'MathFox');
+    assert.equal(copy.account('backedup').student_id, id);
+    assert.equal(copy.detail(id).skills.length, 2);
+    copy.close();
+    // With no database there is nothing to copy, and the command says so instead of creating an empty one.
+    const empty = mkdtempSync(join(tmpdir(), 'sat-backup-empty-'));
+    assert.throws(() => execFileSync(process.execPath, ['--no-warnings', script], { env: { ...process.env, SAT_DATA_DIR: empty }, stdio: 'pipe' }));
+    assert.deepEqual(readdirSync(empty), []);
+    rmSync(empty, { recursive: true, force: true });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('validation helpers', () => {

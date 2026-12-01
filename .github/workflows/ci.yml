@@ -1,13 +1,18 @@
-# Continuous integration for SAT Ascend.
-# Every push to main and every pull request must pass: type-check, tests and build for the
-# student app and for the separate Classic SAT Prep site; tests for the class server on each
-# supported Node version. A push to main that passes also produces one downloadable release
-# bundle (server + built app).
+# Continuous integration and delivery for SAT Ascend.
+#
+# Integration: every push to main and every pull request must pass type-check, tests and build
+# for the student app and for the separate Classic SAT Prep site, and tests for the class server
+# on each supported Node version. The container image is also built and started, and must answer.
+#
+# Delivery: a push to main, or a tag such as v1.2.0, publishes that tested image to GitHub's
+# container registry, and a push to main also produces a downloadable bundle (server + built app).
+# Nothing is deployed from here yet: docs/DEPLOYMENT.md explains how to add that step for a host.
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -100,6 +105,68 @@ jobs:
           path: classic/dist
           if-no-files-found: error
           retention-days: 14
+
+  image:
+    name: Container image
+    needs: [app, server]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build --tag sat-ascend:ci .
+      - name: Start it, and check the app, the API, sign-up and saving all work
+        run: |
+          # Starts a container from the image, waits until it answers, then creates an account in it.
+          # Creating an account proves the server can write its database.
+          try() {
+            name=$1; port=$2; shift 2
+            docker run --detach --name "$name" --publish "$port:8787" --env SAT_REQUIRE_LOGIN=1 "$@" sat-ascend:ci
+            for attempt in $(seq 1 30); do curl --silent --fail --output /dev/null "http://127.0.0.1:$port/api/health" && break; sleep 1; done
+            curl --silent --fail --request POST --header 'Content-Type: application/json' \
+              --data '{"username":"smoketest","password":"a-long-enough-password"}' "http://127.0.0.1:$port/api/auth/register" | grep '"recoveryCode"' > /dev/null
+            echo "ok: $name"
+          }
+
+          # 1. The ordinary case: Docker creates the data volume.
+          try sat 8787
+          site=http://127.0.0.1:8787
+          curl --silent --fail $site/api/health | grep '"login":true' > /dev/null
+          curl --silent --fail $site/ | grep '<title>SAT Ascend</title>' > /dev/null
+          curl --silent --fail $site/admin | grep 'Teacher dashboard' > /dev/null
+          # The build must have stamped the service worker with a build id.
+          if curl --silent --fail $site/sw.js | grep '__BUILD_ID__' > /dev/null; then echo "service worker was not stamped"; exit 1; fi
+          # The container starts as root, but the server inside it must not be running as root.
+          running_as=$(docker exec sat awk '/^Uid:/ { print $2 }' /proc/1/status)
+          if [ "$running_as" != "$(docker exec sat id -u node)" ]; then echo "the server runs as user $running_as, not as node"; exit 1; fi
+
+          # 2. A host that mounts a data folder only root can write to.
+          sudo mkdir --mode 700 /tmp/sat-root-owned
+          try sat-root-volume 8788 --volume /tmp/sat-root-owned:/data
+
+          # 3. A host that refuses to start containers as root.
+          try sat-other-user 8789 --user node
+      - name: Show the server's output if anything failed
+        if: failure()
+        run: |
+          for name in sat sat-root-volume sat-other-user; do echo "--- $name"; docker logs "$name" || true; done
+      - name: Publish to GitHub's container registry
+        if: github.event_name == 'push'
+        run: |
+          image="ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')/sat-ascend"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          # Every published image is named after its commit, so any version can be run again.
+          tags="${GITHUB_SHA::7}"
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then tags="$tags latest"; fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then tags="$tags $GITHUB_REF_NAME"; fi
+          for tag in $tags; do
+            docker tag sat-ascend:ci "$image:$tag"
+            docker push "$image:$tag"
+            echo "Published $image:$tag" >> "$GITHUB_STEP_SUMMARY"
+          done
 
   release-bundle:
     name: Release bundle
