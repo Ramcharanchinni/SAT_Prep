@@ -62,11 +62,32 @@ CREATE TABLE IF NOT EXISTS daily_study (
 );
 
 CREATE INDEX IF NOT EXISTS idx_students_last_active ON students(last_active);
+
+-- Sign-in. An account can exist before its student has any progress, so neither table refers to students.
+CREATE TABLE IF NOT EXISTS accounts (
+  username      TEXT PRIMARY KEY,
+  student_id    TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  recovery_hash TEXT NOT NULL,
+  created_at    TEXT NOT NULL,
+  updated_at    TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  student_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  last_used  TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_student ON sessions(student_id);
 `;
 
 const STUDENT_COLUMNS = `id, nickname, grade, target_score, test_date, unlocked_stage, est_total, est_rw, est_math,
   questions_answered, questions_correct, minutes_total, streak_days, skills_mastered, badges_earned, reviews_due,
   last_active, created_at, updated_at`;
+
+const TEACHER_COLUMNS = `${STUDENT_COLUMNS.split(',').map((c) => `s.${c.trim()}`).join(', ')}, a.username`;
 
 export function openDb(file) {
   const db = new DatabaseSync(file);
@@ -97,8 +118,23 @@ export function openDb(file) {
     addDay: db.prepare('INSERT OR REPLACE INTO daily_study (student_id, day, minutes) VALUES (?, ?, ?)'),
     state: db.prepare('SELECT state_json, updated_at FROM students WHERE id = ?'),
     remove: db.prepare('DELETE FROM students WHERE id = ?'),
-    list: db.prepare(`SELECT ${STUDENT_COLUMNS} FROM students ORDER BY COALESCE(last_active, updated_at) DESC LIMIT ?`),
-    one: db.prepare(`SELECT ${STUDENT_COLUMNS} FROM students WHERE id = ?`),
+    // The teacher sees the username beside the nickname. Password and recovery hashes are never selected here.
+    list: db.prepare(`SELECT ${TEACHER_COLUMNS} FROM students s LEFT JOIN accounts a ON a.student_id = s.id ORDER BY COALESCE(s.last_active, s.updated_at) DESC LIMIT ?`),
+    one: db.prepare(`SELECT ${TEACHER_COLUMNS} FROM students s LEFT JOIN accounts a ON a.student_id = s.id WHERE s.id = ?`),
+    addAccount: db.prepare('INSERT OR IGNORE INTO accounts (username, student_id, password_hash, recovery_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'),
+    account: db.prepare('SELECT username, student_id, password_hash, recovery_hash FROM accounts WHERE username = ?'),
+    accountOf: db.prepare('SELECT username, student_id, password_hash, recovery_hash FROM accounts WHERE student_id = ?'),
+    setPassword: db.prepare('UPDATE accounts SET password_hash = ?, updated_at = ? WHERE student_id = ?'),
+    setRecovery: db.prepare('UPDATE accounts SET recovery_hash = ?, updated_at = ? WHERE student_id = ?'),
+    removeAccount: db.prepare('DELETE FROM accounts WHERE student_id = ?'),
+    countAccounts: db.prepare('SELECT COUNT(*) AS n FROM accounts'),
+    addSession: db.prepare('INSERT INTO sessions (token_hash, student_id, created_at, last_used) VALUES (?, ?, ?, ?)'),
+    session: db.prepare('SELECT student_id, last_used FROM sessions WHERE token_hash = ?'),
+    touchSession: db.prepare('UPDATE sessions SET last_used = ? WHERE token_hash = ?'),
+    dropSession: db.prepare('DELETE FROM sessions WHERE token_hash = ?'),
+    dropSessions: db.prepare('DELETE FROM sessions WHERE student_id = ? AND token_hash <> ?'),
+    trimSessions: db.prepare('DELETE FROM sessions WHERE student_id = ? AND token_hash NOT IN (SELECT token_hash FROM sessions WHERE student_id = ? ORDER BY last_used DESC LIMIT ?)'),
+    pruneSessions: db.prepare('DELETE FROM sessions WHERE last_used < ?'),
     skills: db.prepare('SELECT skill_id, skill_name, rating, attempts, correct, last_practiced FROM skill_progress WHERE student_id = ? ORDER BY skill_id'),
     tests: db.prepare('SELECT test_id, kind, stage, correct, total, scaled, passed, route, taken_at FROM test_results WHERE student_id = ? ORDER BY taken_at DESC LIMIT 200'),
     days: db.prepare('SELECT day, minutes FROM daily_study WHERE student_id = ? ORDER BY day DESC LIMIT 60'),
@@ -129,7 +165,44 @@ export function openDb(file) {
     },
 
     state: (id) => q.state.get(id) ?? null,
-    remove: (id) => q.remove.run(id).changes > 0,
+    /** Deletes a student's progress and keeps their account, if they have one. */
+    removeProgress: (id) => q.remove.run(id).changes > 0,
+    /** Deletes everything held for a student: progress, account and every signed-in session. */
+    remove(id) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const gone = q.remove.run(id).changes + q.removeAccount.run(id).changes;
+        q.dropSessions.run(id, '');
+        db.exec('COMMIT');
+        return gone > 0;
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    },
+
+    // ---------- accounts ----------
+    /** Returns false when the username is already taken. */
+    createAccount: ({ username, studentId, passwordHash, recoveryHash, now }) => q.addAccount.run(username, studentId, passwordHash, recoveryHash, now, now).changes > 0,
+    account: (username) => q.account.get(username) ?? null,
+    accountOf: (studentId) => q.accountOf.get(studentId) ?? null,
+    setPassword: (studentId, passwordHash, now) => { q.setPassword.run(passwordHash, now, studentId); },
+    setRecovery: (studentId, recoveryHash, now) => { q.setRecovery.run(recoveryHash, now, studentId); },
+    countAccounts: () => q.countAccounts.get().n,
+
+    // ---------- sessions: one per signed-in device ----------
+    /** Adds a session and keeps only the `keep` most recently used for that student. */
+    addSession(tokenHash, studentId, now, keep = 10) {
+      q.addSession.run(tokenHash, studentId, now, now);
+      q.trimSessions.run(studentId, studentId, keep);
+    },
+    session: (tokenHash) => q.session.get(tokenHash) ?? null,
+    touchSession: (tokenHash, now) => { q.touchSession.run(now, tokenHash); },
+    dropSession: (tokenHash) => { q.dropSession.run(tokenHash); },
+    /** Signs a student out everywhere, except on the device whose session is `exceptHash`. */
+    dropSessions: (studentId, exceptHash = '') => { q.dropSessions.run(studentId, exceptHash); },
+    /** Removes sessions that have not been used since `before`. */
+    pruneSessions: (before) => q.pruneSessions.run(before).changes,
     /** Every student, most recently active first. `limit` matches the server's cap on students, so none is ever hidden. */
     list: (limit = 5000) => q.list.all(limit),
     detail(id) {

@@ -49,13 +49,13 @@
 
   function renderTable() {
     const term = $('search').value.trim().toLowerCase();
-    const rows = students.filter((s) => s.nickname.toLowerCase().includes(term));
+    const rows = students.filter((s) => s.nickname.toLowerCase().includes(term) || (s.username || '').includes(term));
     $('empty').hidden = students.length > 0;
     $('students').hidden = students.length === 0;
     $('students').tBodies[0].replaceChildren(...rows.map((s) => {
       const [cls, label] = status(s);
       const cells = [
-        el('td', {}, [el('b', { text: s.nickname })]),
+        el('td', {}, s.username ? [el('b', { text: s.nickname }), el('div', { class: 'muted small', text: `signs in as ${s.username}` })] : [el('b', { text: s.nickname })]),
         el('td', {}, [el('span', { class: `pill ${cls}`, text: label })]),
         el('td', { text: String(s.grade) }),
         el('td', { text: `Stage ${s.unlocked_stage}` }),
@@ -98,9 +98,21 @@
         await api(`/api/admin/students/${id}`, { method: 'DELETE' });
         selected = null; box.hidden = true; await load();
       });
+      // A student with an account who is locked out can be given a temporary password. It is shown here once.
+      const note = el('p', { class: 'notice', role: 'status', hidden: '' });
+      const reset = el('button', { class: 'ghost', text: 'Give a temporary password' });
+      reset.addEventListener('click', async () => {
+        if (!confirm(`Give ${s.nickname} a temporary password? Their current password stops working and they are signed out on every device.`)) return;
+        try {
+          const r = await api(`/api/admin/students/${id}/password`, { method: 'POST' });
+          note.replaceChildren('Temporary password for ', el('b', { text: r.username }), ': ', el('code', { text: r.temporaryPassword }), '. Give it to the student and ask them to choose a new one in Settings. It is not shown again.');
+        } catch (e) { note.textContent = e.message; }
+        note.hidden = false;
+      });
       const meter = (v) => el('span', {}, [el('span', { class: 'meter' }, [el('i', { style: `width:${Math.round(v * 100)}%` })]), `${Math.round(v * 100)}%`]);
       box.replaceChildren(
-        el('div', { class: 'row' }, [el('h1', { text: `${s.nickname} · Grade ${s.grade} · Stage ${s.unlocked_stage}` }), del]),
+        el('div', { class: 'row' }, [el('h1', { text: `${s.nickname} · Grade ${s.grade} · Stage ${s.unlocked_stage}` }), el('div', { class: 'row' }, s.username ? [reset, del] : [del])]),
+        note,
         el('p', { class: 'muted', text: `Goal ${s.target_score}${s.test_date ? ` · Test date ${s.test_date}` : ''} · ${s.reviews_due} reviews due · ${s.badges_earned} badges · Sharing since ${new Date(s.created_at).toLocaleDateString()}` }),
         el('div', { class: 'cols' }, [
           el('div', {}, [el('h2', { text: 'Skills practised' }), skills.length

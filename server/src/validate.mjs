@@ -30,6 +30,29 @@ export function cleanNickname(raw) {
   return v;
 }
 
+const USERNAME = /^[a-z0-9][a-z0-9._-]{2,19}$/;
+
+/**
+ * A username is how a student signs in, and it is all the server knows them by. The pattern has
+ * no "@", so an email address cannot be used, and a run of digits that looks like a phone number is refused.
+ */
+export function cleanUsername(raw) {
+  if (typeof raw !== 'string') fail('Username is missing.');
+  const v = raw.trim().toLowerCase();
+  if (!USERNAME.test(v)) fail('A username is 3 to 20 letters, digits, dots, hyphens or underscores, and starts with a letter or digit.');
+  if (PHONE.test(v)) fail('For your privacy, do not use a phone number as your username.');
+  return v;
+}
+
+/** Length is what makes a password strong, so there are no rules about symbols or capitals. */
+export function cleanPassword(raw, username) {
+  if (typeof raw !== 'string' || !raw) fail('Password is missing.');
+  if (raw.length < 8) fail('A password needs at least 8 characters.');
+  if (raw.length > 128) fail('A password can be at most 128 characters.');
+  if (username && raw.toLowerCase() === username) fail('Do not use your username as your password.');
+  return raw;
+}
+
 /** body = { state: AppState, summary: {...} } as sent by the app. */
 export function toRecord(id, tokenHash, body, now = new Date()) {
   const b = obj(body, 'Body');

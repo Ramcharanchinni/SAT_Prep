@@ -33,7 +33,7 @@ export function ensureIdentity(): SyncIdentity {
 
 const url = (path: string) => new URL(`api/${path}`, document.baseURI).toString();
 
-async function request(path: string, init: RequestInit = {}, token?: string, timeoutMs = 8000): Promise<Response> {
+export async function request(path: string, init: RequestInit = {}, token?: string, timeoutMs = 8000): Promise<Response> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
@@ -44,7 +44,7 @@ async function request(path: string, init: RequestInit = {}, token?: string, tim
   } finally { clearTimeout(timer); }
 }
 
-async function errorText(res: Response): Promise<string> {
+export async function errorText(res: Response): Promise<string> {
   const body = (await res.json().catch(() => null)) as { error?: string } | null;
   return body?.error ?? `The server answered with an error (${res.status}).`;
 }
@@ -60,8 +60,14 @@ export async function serverAvailable(): Promise<boolean> {
 export async function pushState(state: AppState): Promise<void> {
   const me = ensureIdentity();
   const res = await request(`students/${me.id}`, { method: 'PUT', body: JSON.stringify({ state, summary: buildSummary(state, DOMAINS, SKILLS) }) }, me.token);
-  if (!res.ok) throw new Error(await errorText(res));
+  if (!res.ok) throw Object.assign(new Error(await errorText(res)), { status: res.status });
 }
+
+/** True when a failed upload was refused because the device is no longer signed in, not because the network failed. */
+export const wasRefused = (e: unknown): boolean => {
+  const status = (e as { status?: number } | null)?.status;
+  return status === 401 || status === 403;
+};
 
 export async function pullState(code: string): Promise<{ ok: true; state: AppState; identity: SyncIdentity } | { ok: false; error: string }> {
   const identity = parseSyncCode(code);

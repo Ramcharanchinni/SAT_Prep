@@ -47,7 +47,7 @@ export function RestoreFromCode({ onRestored }: { onRestored?: () => void }) {
 }
 
 export function SharingCard() {
-  const { state, update, sync } = useApp();
+  const { state, update, sync, account, server } = useApp();
   const available = useServerAvailable();
   const on = !!state.settings.syncEnabled;
   const [showCode, setShowCode] = useState(false);
@@ -70,6 +70,9 @@ export function SharingCard() {
     update((s) => ({ ...s, settings: { ...s.settings, syncEnabled: false } }));
     setNote('Your data was deleted from the class server. Your progress on this device is untouched.');
   }
+
+  // With accounts, saving to the server is part of signing in, and moving devices is done by signing in there.
+  if (account || server?.login) return null;
 
   const status =
     !on ? null

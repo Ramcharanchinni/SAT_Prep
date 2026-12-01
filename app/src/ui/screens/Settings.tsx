@@ -5,12 +5,14 @@ import { useApp } from '../store';
 import { BUILT_IN_COUNT, QUESTIONS } from '../../content';
 import { Card, Modal } from '../components/Bits';
 import { Icon } from '../components/Icon';
+import { AccountCard } from '../components/Account';
 import { SharingCard } from '../components/Sharing';
 import { ThemePicker } from '../components/ThemePicker';
+import { deleteAccount } from '../account';
 import { clearIdentity, copyText, loadIdentity, removeRemote } from '../sync';
 
 export function Settings() {
-  const { state, update, replace, go, content, checkContent } = useApp();
+  const { state, update, replace, go, content, checkContent, account, signOut } = useApp();
   const [msg, setMsg] = useState('');
   const [confirmWipe, setConfirmWipe] = useState(false);
   const [pending, setPending] = useState<ReturnType<typeof defaultState> | null>(null);
@@ -46,6 +48,12 @@ export function Settings() {
 
   async function wipe() {
     setConfirmWipe(false);
+    // With an account, "delete all" deletes the account and everything saved to it, then signs out.
+    if (account) {
+      if (!(await deleteAccount())) { setMsg('Could not reach the server to delete your account, so nothing was deleted. Try again when you are connected.'); return; }
+      await signOut();
+      return;
+    }
     // Delete the server copy too, so "delete all" means all. If the server cannot be reached, say so and stop.
     if (loadIdentity()) {
       if (!(await removeRemote())) { setMsg('Could not reach the class server to delete your data there, so nothing was deleted. Try again when you are connected.'); return; }
@@ -107,25 +115,30 @@ export function Settings() {
           </span>
         </div>
       </Card>
+      <AccountCard />
       <SharingCard />
       <Card>
         <h2><Icon name="lock" /> Your data</h2>
-        <p className="muted small">Your progress is saved on this device. It is sent to a class server only if you turn on sharing above. You can also move it by hand: export here and import the file on another device.</p>
+        <p className="muted small">{account
+          ? 'Your progress is saved on this device and to your account. You can also keep a copy of your own: export it here.'
+          : 'Your progress is saved on this device. It is sent to a class server only if you turn on sharing above. You can also move it by hand: export here and import the file on another device.'}</p>
         <div className="row gap wrap">
           <button className="secondary" onClick={exportData}>Export my progress</button>
           <button className="secondary" onClick={() => fileRef.current?.click()}>Import progress</button>
           <button className="secondary" onClick={installHelp}>Install on phone</button>
-          <button className="danger" onClick={() => setConfirmWipe(true)}>Delete all data</button>
+          <button className="danger" onClick={() => setConfirmWipe(true)}>{account ? 'Delete my account' : 'Delete all data'}</button>
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden aria-label="Progress file to import" onChange={(e) => pickFile(e.target.files?.[0])} />
         {msg && <p role="status">{msg}</p>}
       </Card>
       {confirmWipe && (
-        <Modal title="Delete all progress?" actions={<>
+        <Modal title={account ? 'Delete your account?' : 'Delete all progress?'} actions={<>
           <button className="secondary" onClick={() => setConfirmWipe(false)}>Keep my progress</button>
           <button className="danger" onClick={wipe}>Delete everything</button>
         </>}>
-          <p>This removes your profile, mastery, badges and test history from this device, and from the class server if you shared it. It cannot be undone. Export your progress first if you might want it back.</p>
+          <p>{account
+            ? `This deletes the account ${account.username} and everything saved to it: your profile, mastery, badges and test history, on the server and on this device. The username becomes free for someone else. It cannot be undone.`
+            : 'This removes your profile, mastery, badges and test history from this device, and from the class server if you shared it. It cannot be undone. Export your progress first if you might want it back.'}</p>
         </Modal>
       )}
       {pending && (

@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Confetti } from './components/Bits';
 import { Icon } from './components/Icon';
 import { useApp } from './store';
+import { Login } from './screens/Login';
 import { Onboarding } from './screens/Onboarding';
 import { Home } from './screens/Home';
 import { Course } from './screens/Course';
@@ -26,7 +27,10 @@ const TABS: { name: Route['name']; label: string; icon: string; route: Route }[]
 ];
 
 export function App() {
-  const { state, route, routeKey, go } = useApp();
+  const { state, route, routeKey, go, server, account, needsSignIn } = useApp();
+  // On a first visit nothing is known about the server yet. Wait for its answer instead of flashing the wrong screen.
+  if (server === null && !account) return <Shell focus><div className="splash" role="status"><span className="brand-mark"><Icon name="mountain" size={28} /></span><b>SAT Ascend</b><span className="sr-only">Loading</span></div></Shell>;
+  if (needsSignIn) return <Shell focus><Login /></Shell>;
   if (!state.profile) {
     if (route.name === 'session' && route.kind === 'diagnostic') return <Shell focus><Session kind="diagnostic" /></Shell>;
     return <Onboarding />;

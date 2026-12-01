@@ -10,7 +10,7 @@ import { STAGES } from '../../content';
 import { ensureIdentity } from '../sync';
 
 export function Onboarding() {
-  const { update, go } = useApp();
+  const { update, go, account, signOut } = useApp();
   const [nickname, setNickname] = useState('');
   const [grade, setGrade] = useState<9 | 10 | 11 | 12>(9);
   const [target, setTarget] = useState(1500);
@@ -76,9 +76,11 @@ export function Onboarding() {
           <ThemePicker />
         </div>
         <div className="notice">
-          <p><b><Icon name="lock" size={16} /> Privacy:</b> SAT Ascend saves your progress on this device. We never ask for your real name, email, school or location.
+          <p><b><Icon name="lock" size={16} /> Privacy:</b> {account
+            ? 'SAT Ascend saves your progress on this device and to your account, so it follows you to any device you sign in on and your teacher can follow it.'
+            : 'SAT Ascend saves your progress on this device.'} We never ask for your real name, email, school or location.
           If you are under 13, use this app with a parent or guardian.</p>
-          {server && (
+          {server && !account && (
             <label className="check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Share my progress with my teacher or parent. This sends my nickname, grade, goal and results to the class server. (Optional, and you can change it in Settings.)</label>
           )}
           <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I understand and agree.</label>
@@ -89,7 +91,8 @@ export function Onboarding() {
           <button className="primary" onClick={() => start(true)}>Take 12-question placement check →</button>
         </div>
       </Card>
-      {server && (
+      {account && <p className="muted small center">Signed in as <b>{account.username}</b>. <button type="button" className="ghost small-btn" onClick={() => signOut()}>Not you? Sign out</button></p>}
+      {server && !account && (
         <Card>
           <details className="restore-details">
             <summary>Already use SAT Ascend on another device?</summary>

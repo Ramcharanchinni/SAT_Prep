@@ -7,6 +7,7 @@ import { sanitizeNickname } from '../src/core/guardrails';
 import { recordAnswer, recordTest } from '../src/core/session';
 import { defaultState, importState } from '../src/core/storage';
 import { goalReachedToday, gradePace, todayPlan } from '../src/core/today';
+import { checkPassword, checkUsername, stateAfterSignIn } from '../src/core/account';
 import { bestRun, dailyQuests, QUEST_ANSWERS, QUEST_RUN, weekStrip } from '../src/core/quests';
 import { POINTS, rankFor, rankOf, RANKS, trailPoints } from '../src/core/rank';
 import type { AppState } from '../src/core/types';
@@ -118,6 +119,59 @@ describe('trail rank', () => {
     expect(trailPoints(after)).toBeGreaterThanOrEqual(RANKS[1].at);
     expect(celebrations(before, after, SKILLS, NOW).filter((c) => c.id.startsWith('rank-'))).toHaveLength(1);
     expect(celebrations(after, after, SKILLS, NOW).some((c) => c.id.startsWith('rank-'))).toBe(false);
+  });
+});
+
+describe('accounts', () => {
+  it('a username is a made-up name, never an email address or a phone number', () => {
+    expect(checkUsername('  MathFox_9 ')).toEqual({ ok: true, value: 'mathfox_9' });
+    for (const bad of ['', 'ab', 'a'.repeat(21), 'has space', 'me@example.com', '5551234567', '-dash', '<script>']) expect(checkUsername(bad).ok, bad).toBe(false);
+    const email = checkUsername('me@example.com');
+    if (!email.ok) expect(email.error).toContain('email');
+  });
+  it('a password needs length, not symbols, and must not be the username', () => {
+    expect(checkPassword('correct horse', 'mathfox').ok).toBe(true);
+    for (const bad of ['short', '', 'p'.repeat(129)]) expect(checkPassword(bad, 'mathfox').ok, bad).toBe(false);
+    expect(checkPassword('MathFox12', 'mathfox12').ok).toBe(false);
+  });
+  it('the app and the server agree on what is allowed', async () => {
+    // The server has the last word, so the app must never accept what the server would refuse, or the reverse.
+    const server = await import(/* @vite-ignore */ new URL('../../server/src/validate.mjs', import.meta.url).href);
+    const allowed = (fn: () => unknown) => { try { fn(); return true; } catch { return false; } };
+    for (const u of ['mathfox', 'Math.Fox_9', 'ab', 'a'.repeat(20), 'a'.repeat(21), 'has space', 'me@example.com', '5551234567', 'fox-5551234', '-dash', '9lives', 'x.y']) {
+      expect(checkUsername(u).ok, `username "${u}"`).toBe(allowed(() => server.cleanUsername(u)));
+    }
+    for (const p of ['short', '12345678', 'p'.repeat(128), 'p'.repeat(129), 'mathfox1', 'MATHFOX1', 'a sentence works']) {
+      expect(checkPassword(p, 'mathfox1').ok, `password "${p.slice(0, 16)}"`).toBe(allowed(() => server.cleanPassword(p, 'mathfox1')));
+    }
+  });
+
+  describe('whose progress the device holds after a sign-in', () => {
+    const local = recordAnswer(withProfile(), { question: q1, correct: true, hintsUsed: 0, seconds: 20 }, NOW);
+    const remote: AppState = { ...withProfile(11), unlockedStage: 3 };
+    const blank = defaultState();
+
+    it('the account\'s saved progress replaces what another student left on the device', () => {
+      expect(stateAfterSignIn({ local, remote, sameUser: false, hadAccount: true })).toBe(remote);
+    });
+    it('the same student signing back in keeps the device\'s copy, which may hold unsaved work', () => {
+      expect(stateAfterSignIn({ local, remote, sameUser: true, hadAccount: true })).toBe(local);
+    });
+    it('a new account adopts progress made on the device before accounts existed', () => {
+      expect(stateAfterSignIn({ local, remote: null, sameUser: false, hadAccount: false })).toBe(local);
+    });
+    it('a new account never inherits another account\'s progress, only how the device is set up to look', () => {
+      const themed = { ...local, settings: { ...local.settings, theme: 'space', largeText: true } };
+      const next = stateAfterSignIn({ local: themed, remote: null, sameUser: false, hadAccount: true });
+      expect(next.profile).toBeUndefined();
+      expect(next.attempts).toEqual([]);
+      expect(next.skills).toEqual({});
+      expect(next.settings).toMatchObject({ theme: 'space', largeText: true });
+    });
+    it('a device with nothing on it takes the account\'s progress, or starts fresh', () => {
+      expect(stateAfterSignIn({ local: blank, remote, sameUser: true, hadAccount: true })).toBe(remote);
+      expect(stateAfterSignIn({ local: blank, remote: null, sameUser: false, hadAccount: false }).profile).toBeUndefined();
+    });
   });
 });
 
