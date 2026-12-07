@@ -44,6 +44,11 @@ export interface Skill {
   stage: StageId; // stage where the skill is introduced
   prerequisites: string[];
   lesson: Lesson;
+  /**
+   * The hardest level among this skill's questions in the bank right now. The content index sets it
+   * and keeps it current as packs load. It decides how high a rating counts as mastering the skill.
+   */
+  topLevel?: Difficulty;
 }
 
 interface QuestionBase {
@@ -143,5 +148,10 @@ export interface AppState {
   studyLog: Record<string, number>; // yyyy-mm-dd -> minutes
   /** Skill ids whose lesson the student has read to the end. Absent in older saves. */
   lessonsDone?: string[];
+  /**
+   * The credit earned the FIRST time each question was answered: 0 wrong, 1 right with no hints, in between
+   * for right with hints. The score estimate is built from this alone. Absent in older saves.
+   */
+  firstTries?: Record<string, number>;
   settings: Settings;
 }

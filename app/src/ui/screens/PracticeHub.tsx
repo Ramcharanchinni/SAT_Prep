@@ -28,7 +28,7 @@ export function PracticeHub() {
                 return (
                   <div key={s.id} className={`skill-row ${locked ? 'locked' : ''}`}>
                     <span className="skill-row-name">{locked && <Icon name="lock" size={14} label="Locked" />} {s.name}</span>
-                    <span className="skill-row-bar"><Bar value={mastery(state.skills[s.id])} /></span>
+                    <span className="skill-row-bar"><Bar value={mastery(state.skills[s.id], s.topLevel)} /></span>
                     <button className="secondary small-btn" disabled={locked} onClick={() => go({ name: 'session', kind: 'practice', skillId: s.id })}>Go</button>
                   </div>
                 );

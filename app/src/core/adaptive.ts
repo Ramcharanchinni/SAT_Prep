@@ -32,7 +32,10 @@ export function buildPractice(skillId: string, state: AppState, questions: Quest
 export function buildCheckpoint(stage: StageId, skills: Skill[], questions: Question[], rng: Rng = Math.random, size = 10): Question[] {
   const ids = new Set(skills.filter((s) => s.stage <= stage).map((s) => s.id));
   const currentIds = new Set(skills.filter((s) => s.stage === stage).map((s) => s.id));
-  const pool = questions.filter((q) => ids.has(q.skillId) && Math.abs(q.difficulty - stage) <= 1);
+  const eligible = questions.filter((q) => ids.has(q.skillId));
+  // The bank may not reach the stage's level yet. Then the checkpoint sits at the hardest level it does have.
+  const level = Math.min(stage, eligible.reduce((top, q) => Math.max(top, q.difficulty), 1));
+  const pool = eligible.filter((q) => Math.abs(q.difficulty - level) <= 1);
   // Weight towards the current stage's skills (at least 60%).
   const cur = shuffle(pool.filter((q) => currentIds.has(q.skillId)), rng);
   const prev = shuffle(pool.filter((q) => !currentIds.has(q.skillId)), rng);

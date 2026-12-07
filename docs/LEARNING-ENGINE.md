@@ -28,9 +28,10 @@ All of these rules are pure functions in [app/src/core/](../app/src/core/). For 
 | **Exam weight** | A domain's approximate share of its section's questions on the real test. The weights in each section add up to 1. |
 | **Skill** | One teachable topic, such as *Systems of Linear Equations*. There are 27. Each belongs to one domain and one stage, and has one lesson. |
 | **Stage** | One of five steps in the course. A skill is *unlocked* when its stage is at or below the student's unlocked stage. |
-| **Difficulty** | A whole number from 1 (easiest) to 5 on every question. Shown to students as *Level*. |
+| **Difficulty** | A whole number from 1 (easiest) to 5 on every question, on the real exam's scale: 3 is a typical question and 5 is the hardest kind in the harder second module. Shown to students as *Level*. As of 2026-12-01 the bank holds no level-5 questions and eleven at level 4. |
 | **Rating** | The engine's estimate of a student's ability in one skill, on a chess-style scale. |
-| **Mastery** | The rating expressed as a percentage from 0 to 100. |
+| **Mastery** | The rating expressed as a percentage from 0 to 100, measured against the hardest questions that skill has. 80% is mastered. |
+| **First try** | A student's result the first time they meet a question. The score estimate is built from first tries only. |
 | **Grid-in** | A question where the student types a number instead of choosing an answer (`spr` in code, for *student-produced response*). |
 
 The five stages:
@@ -64,7 +65,7 @@ Every student starts with Stage 1 unlocked. There are two ways to move up.
 
 ### The placement check
 
-Offered at the end of onboarding and again from the Tests screen. It has **12 questions**: for each section, one question at each of difficulties 1, 2, 4 and 5, and two at difficulty 3. It runs in test mode, with no hints.
+Offered at the end of onboarding and again from the Tests screen. It has **up to 12 questions**: for each section, one question at each of difficulties 1, 2, 4 and 5, and two at difficulty 3. A level the bank does not hold is left out, so with no level-5 questions today the check has 10. It runs in test mode, with no hints.
 
 The result is read one difficulty level at a time, starting from 1, with both sections counted together:
 
@@ -82,7 +83,7 @@ Placement never moves a student down. Earlier stages always stay open.
 Each stage ends with a checkpoint of **10 questions**:
 
 - drawn from the skills of that stage and all earlier ones,
-- limited to questions whose difficulty is within one level of the stage number,
+- limited to questions whose difficulty is within one level of the stage number, or of the hardest level those skills have when that is lower. Today the bank's hardest level is 4, so the Stage 5 checkpoint draws from levels 3 and 4,
 - with at least **60%** from the current stage's own skills when enough exist.
 
 A score of **80%** or more passes. Passing the checkpoint of the stage the student is currently on unlocks the next stage. Passing an earlier checkpoint again changes nothing. A checkpoint can be retaken at any time and draws a fresh, reshuffled set.
@@ -127,9 +128,13 @@ expected = 1 / (1 + 10 ^ ((question rating − student rating) / 400))
 
 A worked example: a new student (rating 900) meets a level-2 question (rating 1000). The expected result is 0.36. A correct answer without hints moves the rating up by `64 × (1 − 0.36) ≈ 41`, to 941. A wrong answer moves it down by `64 × 0.36 ≈ 23`, to 877. Getting a hard question right is worth more than getting an easy one right, and missing an easy one costs more than missing a hard one.
 
-**Mastery percentage.** A rating of 800 is 0% and 1500 is 100%, in a straight line between. A new skill therefore starts at about 14%.
+**The bar for mastering a skill** is a rating a little above the hardest questions that skill has: the rating of its hardest level plus 60. It is never below **1210** (level 3 plus 60) and never above **1360**. A student cannot show more than the questions ask, so a skill whose questions stop at level 3 has the lower bar, and a skill with level-4 or level-5 questions has the full one. When harder questions are added to a skill, its bar rises by itself.
 
-**Mastered.** A skill is mastered at **80%** mastery (a rating of 1360) with at least **3** answers. The minimum stops a couple of lucky answers from counting.
+**Mastery percentage.** A rating of 800 is 0%, and the skill's bar is always **80%**, in a straight line through both. For a skill with the full bar, 100% is a rating of 1500 and a new skill starts at about 14%. For a skill whose questions stop at level 3, 100% is about 1310 and a new skill starts at about 20%.
+
+**Mastered.** A skill is mastered when its rating reaches the bar, which is 80% mastery, with at least **3** answers. The minimum stops a couple of lucky answers from counting. A student who gets everything right typically masters a skill on the second or third time through its questions.
+
+The teacher dashboard shows mastery on the full scale for every skill (800 to 1500). A skill a student has mastered in the app can therefore read as about 60% there.
 
 **Target difficulty.** The next question a student should see is slightly harder than their current level: the difficulty whose rating is closest to the student's rating plus 60. A new student is aimed at level 2.
 
@@ -177,10 +182,12 @@ scaled = low + (high − low) × raw        rounded to the nearest 10
 
 | Route | Low | High |
 | --- | --- | --- |
-| Harder | 450 | 800 |
-| Easier | 200 | 600 |
+| Harder | 450 | 800, or the section's ceiling if that is lower |
+| Easier | 200 | 600, or the section's ceiling if that is lower |
 
 So the easier route cannot score above 600, and reaching the top of the range requires the harder route, as on the real test.
+
+**A mini-test never reports more than the section's questions can vouch for.** The top of each range stops at the section's *ceiling*, explained in [section 6](#6-estimated-score). Today that is 630, so a perfect mini-test shows **630+**, and the result screen says that a full-length official practice test gives the real picture.
 
 **Which difficulties a module draws from.** Every module is a deliberate mix of levels:
 
@@ -190,23 +197,49 @@ So the easier route cannot score above 600, and reaching the top of the range re
 | Easier Module 2 | 3 | 3 | 2 | | |
 | Harder Module 2 | | | 1 | 4 | 3 |
 
-So Module 1 is a spread around the middle, the easier route steps down, and the harder route is where level-5 questions appear. If the bank runs short at one level, the gap is filled from the module's other levels, so a module always has eight questions. The eight are shown from easiest to hardest. The mix lives in `MODULE_MIX`.
+So Module 1 is a spread around the middle, the easier route steps down, and the harder route is where level-5 questions appear once the bank has some. If the bank runs short at one level, the gap is filled from the module's other levels, so a module always has eight questions. Today that means the harder module is made of level-4 and level-3 questions. The eight are shown from easiest to hardest. The mix lives in `MODULE_MIX`.
 
 ## 6. Estimated score
 
 Source: [scoring.ts](../app/src/core/scoring.ts).
 
-The estimate turns mastery into a section score on the SAT's 200–800 scale:
+The estimate answers one question: going by how the student did the **first time** they met each question, what section score does that point to? It is deliberately separate from mastery. Mastery rewards practice, including repeating questions. The estimate must not, or a student could raise it by memorising the bank.
 
-1. For each domain in the section, average the mastery of its skills. A skill never practised counts at its starting level, about 14%.
-2. Combine the domain averages, weighted by exam weight.
-3. `section score = 200 + 600 × weighted mastery`, rounded to the nearest 10.
+**First tries.** The first time a question is answered, in any kind of session, the app records the credit earned: 0 for wrong, 1 for right without hints, and the same partial credit as in [section 3](#3-mastery) for right with hints. Later answers to that question never change the record. It is kept in the saved state as `firstTries`.
 
-The total is the two section scores added together. A brand-new student is estimated at 290 per section, 580 in total.
+**From first tries to a score**, for each section:
 
-**Confidence** is a label based on how many questions the student has answered in that section:
+1. Take every first try on a question in that section. Each is a question rating (from its difficulty) and a credit.
+2. Find the ability rating that best explains those results. This uses the same curve as mastery: a student at a question's rating is expected to get it right half the time. Before any evidence, ability is assumed to be near the starting rating of 900, give or take about 200 (`PRIOR_SD`); a few dozen answers outweigh that assumption. The order of the answers does not matter.
+3. `section score = 200 + 600 × (ability − 800) ÷ 700`, limited to 200–800 and rounded to the nearest 10.
+4. If that is above the section's ceiling, show the ceiling.
 
-| Answers in the section | Confidence |
+The total is the two section scores added together. A brand-new student is at 290 per section, 580 in total.
+
+**The ceiling.** The app cannot vouch for a level its questions never test. Each section's ceiling is the score of a student who would get that section's **hardest questions right half the time**. "Hardest" is the highest difficulty level with at least two questions in the bank, so one stray question does not lift it.
+
+| Hardest level in the section | Ceiling |
+| --- | --- |
+| 3 | 500 |
+| 4 | 630 |
+| 5 | 760 |
+
+Today both sections stop at level 4, so each ceiling is 630 and the total cannot go above **1260**. A student at the ceiling is shown the score with a plus sign, **1260+**, and is told to take a full-length official practice test, because their real level may be higher. The dial fades the part of the scale above the ceiling. When harder questions are added, the ceiling rises by itself.
+
+What this looks like, from simulated students answering every question in the bank once:
+
+| First-try record | Estimate |
+| --- | --- |
+| Everything right | 1260+ |
+| About 85% right on medium questions | 1260+ |
+| About 70% | about 1190 |
+| About 55% | about 1000 |
+| About 40% | about 820 |
+| Everything wrong the first time, then right eight times over | 400 |
+
+**Confidence** is a label based on how many first tries the student has in that section:
+
+| First tries in the section | Confidence |
 | --- | --- |
 | Fewer than 15 | low |
 | 15 to 59 | medium |
@@ -216,7 +249,7 @@ The total carries the **lower** of its two sections' labels: it is only as trust
 
 **When it is shown.** No estimate appears until the student has answered **10** questions, so nobody is shown a number built on no evidence. Home, Progress and the teacher dashboard all apply the same threshold.
 
-The estimate is a guide for choosing what to study. It is not a prediction of an official score, and the app says so on the mini-test results.
+**What it is not.** The estimate is a guide for choosing what to study. It is not a prediction of an official score, and it has never been checked against real test results. The difficulty labels it relies on are a reviewer's judgement, not measurements. The app says on the dial and on mini-test results that an official practice test gives the real picture.
 
 ## 7. Spaced review
 
@@ -419,8 +452,9 @@ Feedback is always encouraging. A wrong answer is met with a message such as "Mi
 | --- | --- | --- |
 | Starting rating | 900 | `INITIAL_RATING`, mastery.ts |
 | Rating limits | 600 to 1700 | `MIN_RATING`, `MAX_RATING`, mastery.ts |
-| Rating for 0% and 100% mastery | 800 and 1500 | `MASTERY_FLOOR`, `MASTERY_CEIL`, mastery.ts |
+| Rating for 0% and 100% mastery | 800 and 1500, for a skill with the full bar | `MASTERY_FLOOR`, `MASTERY_CEIL`, mastery.ts |
 | Mastered at | 80%, with at least 3 answers | `MASTERED_THRESHOLD`, `MIN_ATTEMPTS_FOR_MASTERY`, mastery.ts |
+| Bar for mastering a skill | its hardest level's rating + 60, from 1210 to 1360 | `masteryBar`, `LOWEST_MASTERY_BAR`, mastery.ts |
 | Question rating | `700 + 150 × difficulty` | `questionRating`, mastery.ts |
 | K factor | 64, 40, 24 | `kFactor`, mastery.ts |
 | Hint cost | 0.2 of credit each, never below 0.5 | `answerCredit`, mastery.ts |
@@ -435,9 +469,12 @@ Feedback is always encouraging. A wrong answer is met with a message such as "Mi
 | Mini-test difficulty mix | 3-3-2 around the middle, the easier route, or 4-3-1 on the harder route | `MODULE_MIX`, adaptive.ts |
 | Mini-test routing | 60% on Module 1 | `ROUTING_THRESHOLD`, scoring.ts |
 | Mini-test time per question | 71 s (R&W), 95 s (Math) | `PER_Q_SECONDS`, Mock.tsx |
-| Mini-test score ranges | 450–800 harder, 200–600 easier | `scaleAdaptiveTest`, scoring.ts |
-| Section score | `200 + 600 × weighted mastery` | `estimateSection`, scoring.ts |
-| Confidence thresholds | 15 and 60 answers | `estimateSection`, scoring.ts |
+| Mini-test score ranges | 450–800 harder, 200–600 easier, both stopping at the section's ceiling | `scaleAdaptiveTest`, scoring.ts |
+| Section score | `200 + 600 × (ability − 800) ÷ 700`, from first tries, up to the ceiling | `estimateSection`, scoring.ts |
+| Spread assumed before any evidence | 200 rating points | `PRIOR_SD`, scoring.ts |
+| Section ceiling | the score at the rating of the hardest level with at least 2 questions | `sectionCeiling`, `MIN_QUESTIONS_FOR_CEILING`, scoring.ts |
+| Confidence thresholds | 15 and 60 first tries | `estimateSection`, scoring.ts |
+| First tries kept | up to 5,000 | `MAX_FIRST_TRIES_KEPT`, storage.ts |
 | Answers before an estimate is shown | 10 | `MIN_ANSWERS_FOR_ESTIMATE`, scoring.ts |
 | Review intervals | 1, 3, 7, 14 days | `INTERVAL_DAYS`, review.ts |
 | Answers before a module counts as practised | 5 | `PRACTISED_AFTER`, courses.ts |

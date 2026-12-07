@@ -9,7 +9,7 @@ export const MATH_QUESTIONS: Question[] = [
     choices: ['3', '5', '7', '9'], answer: 1,
     hints: ['Undo the +7 first.', 'Subtract 7 from both sides: 3x = 15. Now undo the multiplication.'],
     explanation: 'Subtract 7 from both sides: 3x = 15. Divide both sides by 3: x = 5. Check: 3(5) + 7 = 22. ✔',
-    whyWrong: ['3 comes from dividing 22 by 7 and rounding. That is not a valid step.', null, '7 is the constant in the equation, not the solution.', '9 is close to what you get if you add 7 instead of subtracting it: (22 + 7)/3 ≈ 9.7, which is not even a whole number. Subtract 7 first.'],
+    whyWrong: ['3 is the coefficient of x, not the solution: 3(3) + 7 = 16, not 22.', null, '7 is the constant in the equation, not the solution.', 'Substituting x = 9 gives 3(9) + 7 = 34, not 22.'],
   },
   {
     id: 'q-lin-2', skillId: 'm-lin-eq', difficulty: 2, type: 'spr',
@@ -27,7 +27,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['9 is the value of x, but the question asks for 2x + 4.', '18 is 2x. You still need to add 4.', null, '13 comes from adding 4 to x = 9.'],
   },
   {
-    id: 'q-lin-4', skillId: 'm-lin-eq', difficulty: 5, type: 'mcq',
+    id: 'q-lin-4', skillId: 'm-lin-eq', difficulty: 3, type: 'mcq',
     prompt: 'In the equation 3(kx − 2) = 12x + 5, k is a constant. For what value of k does the equation have no solution?',
     choices: ['−4', '3', '4', '12'], answer: 2,
     hints: ['Distribute first: 3kx − 6 = 12x + 5.', 'A linear equation has no solution when the x-coefficients match but the constants do not.'],
@@ -60,12 +60,12 @@ export const MATH_QUESTIONS: Question[] = [
     explanation: 'Rate = 150 miles / 5 gallons = 30 miles per gallon. Gallons = 420 ÷ 30 = 14.',
   },
   {
-    id: 'q-rat-4', skillId: 'm-ratios', difficulty: 4, type: 'mcq',
+    id: 'q-rat-4', skillId: 'm-ratios', difficulty: 3, type: 'mcq',
     prompt: 'A store increases the price of a jacket by 20%. Later, it decreases the new price by 20%. The final price is what percent of the original price?',
     choices: ['100%', '96%', '104%', '80%'], answer: 1,
     hints: ['Use multipliers: an increase of 20% is ×1.20.', 'A decrease of 20% is ×0.80. Multiply the two factors.'],
     explanation: 'Final = original × 1.20 × 0.80 = original × 0.96. So the final price is 96% of the original. The 20% decrease applies to a LARGER number, so it removes more than the increase added.',
-    whyWrong: ['Adding +20% and −20% to get 0% is the classic trap. Percent changes multiply.', null, '104% would require the decrease to be smaller than the increase.', '80% applies only the decrease.'],
+    whyWrong: ['Adding +20% and −20% to get 0% is the classic trap. The multipliers are multiplied (1.20 × 0.80); the percentages are never added.', null, '104% would require the decrease to be smaller than the increase.', '80% applies only the decrease.'],
   },
 
   // ---------- Lines, angles, triangles (stage 1) ----------
@@ -93,7 +93,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['12 doubles BC, so it uses the wrong scale factor.', null, '24 multiplies 6 by 4. That is not the scale factor.', '9 is an arithmetic slip.'],
   },
   {
-    id: 'q-geo-4', skillId: 'm-geo-basics', difficulty: 4, type: 'mcq',
+    id: 'q-geo-4', skillId: 'm-geo-basics', difficulty: 3, type: 'mcq',
     prompt: 'Two parallel lines are cut by a transversal. Two same-side interior angles measure (3x + 10)° and (2x + 20)°. What is the measure of the larger angle?',
     choices: ['80°', '90°', '100°', '110°'], answer: 2,
     hints: ['Same-side interior angles are supplementary (they sum to 180°).', '5x + 30 = 180 → x = 30.'],
@@ -121,13 +121,13 @@ export const MATH_QUESTIONS: Question[] = [
   },
   {
     id: 'q-lf-3', skillId: 'm-lin-func', difficulty: 3, type: 'spr',
-    prompt: 'A line passes through the point (2, 5) and is parallel to the line y = −3x + 1. What is the y-intercept of the line?',
+    prompt: 'A line passes through the point (2, 5) and is parallel to the line y = −3x + 1. The line crosses the y-axis at the point (0, b). What is the value of b?',
     answer: ['11'],
     hints: ['Parallel lines have the same slope, so m = −3.', 'Substitute (2, 5) into y = −3x + b.'],
     explanation: 'Parallel means the slope is −3, so y = −3x + b. Substitute (2, 5): 5 = −6 + b → b = 11.',
   },
   {
-    id: 'q-lf-4', skillId: 'm-lin-func', difficulty: 4, type: 'mcq',
+    id: 'q-lf-4', skillId: 'm-lin-func', difficulty: 2, type: 'mcq',
     prompt: 'For the linear function f, f(2) = 7 and f(6) = 19. What is f(10)?',
     choices: ['27', '31', '35', '38'], answer: 1,
     hints: ['Find the slope from the two points.', 'Slope = (19 − 7)/(6 − 2) = 3. Going from x = 6 to x = 10 adds 4 more steps of 3.'],
@@ -161,14 +161,14 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['(3x − 5)² = 9x² − 30x + 25. It has a middle term.', null, 'Expanding gives 9x² + 40x − 25.', '(3x + 5)² = 9x² + 30x + 25.'],
   },
   {
-    id: 'q-exp-4', skillId: 'm-expressions', difficulty: 4, type: 'spr',
+    id: 'q-exp-4', skillId: 'm-expressions', difficulty: 3, type: 'spr',
     prompt: 'If (ax + 3)(2x − 1) = 6x² + bx − 3 for all values of x, where a and b are constants, what is the value of b?',
     answer: ['3'],
     hints: ['Match the x² coefficients first to find a.', '2a = 6 → a = 3. Now expand (3x + 3)(2x − 1).'],
     explanation: 'The x² coefficient gives 2a = 6, so a = 3. Expand (3x + 3)(2x − 1) = 6x² − 3x + 6x − 3 = 6x² + 3x − 3. Matching the x terms gives b = 3.',
   },
   {
-    id: 'q-exp-5', skillId: 'm-expressions', difficulty: 4, type: 'mcq',
+    id: 'q-exp-5', skillId: 'm-expressions', difficulty: 3, type: 'mcq',
     prompt: 'For x > 0, which expression is equivalent to (x^(3/2) · x^(1/2)) / x^(−1)?',
     choices: ['x', 'x²', 'x³', 'x⁴'], answer: 2,
     hints: ['Multiplying powers with the same base: add the exponents.', '3/2 + 1/2 = 2. Dividing by x^(−1) subtracts −1.'],
@@ -202,13 +202,12 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: [null, 'The mean changes a lot, because it is sensitive to outliers.', 'Removing a large value cannot increase the mean.', 'Both values change.'],
   },
   {
-    id: 'q-st-4', skillId: 'm-stats', difficulty: 4, type: 'mcq',
+    id: 'q-st-4', skillId: 'm-stats', difficulty: 3, type: 'mcq',
     prompt: 'Each value in a data set is increased by 10. What happens to the standard deviation of the data set?',
-    choices: ['It increases by 10.', 'It stays the same.', 'It is multiplied by 10.', 'It decreases.'],
-    answer: 1,
+    choices: ['It increases by 10.', 'It stays the same.', 'It is multiplied by 10.', 'It decreases.'], answer: 1,
     hints: ['Standard deviation measures how spread out the values are from each other.'],
     explanation: 'Adding the same constant shifts every value, and the mean, by 10. The distances between values do not change, so the spread (standard deviation) stays the same.',
-    whyWrong: ['Only measures of center (mean, median) shift by 10.', null, 'The SD is multiplied by 10 only if every value is MULTIPLIED by 10.', 'The spread does not shrink.'],
+    whyWrong: ['Measures of position, such as the mean, median, minimum and maximum, shift by 10. Measures of spread, such as the range and the standard deviation, do not change.', null, 'The SD is multiplied by 10 only if every value is MULTIPLIED by 10.', 'The spread does not shrink.'],
   },
 
   // ---------- Area & volume (stage 2) ----------
@@ -261,7 +260,7 @@ export const MATH_QUESTIONS: Question[] = [
     explanation: 'Subtract: (3x + 2y) − (x + 2y) = 16 − 8 → 2x = 8 → x = 4. Substitute: 4 + 2y = 8 → y = 2. So x + y = 6.',
   },
   {
-    id: 'q-sys-3', skillId: 'm-systems', difficulty: 4, type: 'mcq',
+    id: 'q-sys-3', skillId: 'm-systems', difficulty: 3, type: 'mcq',
     prompt: 'A theater sold 50 tickets for a total of $520. Adult tickets cost $12 and child tickets cost $8. How many adult tickets were sold?',
     choices: ['20', '25', '30', '35'], answer: 2,
     hints: ['Let a = adult tickets and c = child tickets. Write one equation for the count and one for the money.', 'a + c = 50 and 12a + 8c = 520. Substitute c = 50 − a.'],
@@ -269,7 +268,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['20 is the number of CHILD tickets.', '25 is half of the tickets, which ignores the prices.', null, '35 gives 420 + 120 = 540, which is not $520.'],
   },
   {
-    id: 'q-sys-4', skillId: 'm-systems', difficulty: 5, type: 'mcq',
+    id: 'q-sys-4', skillId: 'm-systems', difficulty: 3, type: 'mcq',
     prompt: 'In the system 2x − ky = 5 and 6x + 9y = 4, k is a constant. For what value of k does the system have no solution?',
     choices: ['−3', '3', '−9', '9'], answer: 0,
     hints: ['No solution means the lines are parallel: the coefficients are proportional but the constants are not.', 'Multiply the first equation by 3: 6x − 3ky = 15. Compare its y-coefficient to 9.'],
@@ -277,7 +276,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: [null, 'With k = 3 the slopes differ, so there is one solution.', '−9 sets −k = 9 without first scaling the first equation by 3. With k = −9 the lines are not parallel, so there is one solution.', '9 ignores both the scaling and the sign.'],
   },
   {
-    id: 'q-sys-5', skillId: 'm-systems', difficulty: 5, type: 'spr',
+    id: 'q-sys-5', skillId: 'm-systems', difficulty: 3, type: 'spr',
     prompt: 'The system kx + 6y = 18 and 2x + 3y = 9 has infinitely many solutions. What is the value of the constant k?',
     answer: ['4'],
     hints: ['Infinitely many solutions means both equations describe the same line.', 'Multiply 2x + 3y = 9 by 2.'],
@@ -309,7 +308,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['4 > 2(3) − 1 = 5 is false.', null, '7 < −(−1) + 5 = 6 is false.', '2 > 2(2) − 1 = 3 is false.'],
   },
   {
-    id: 'q-ineq-4', skillId: 'm-inequalities', difficulty: 4, type: 'mcq',
+    id: 'q-ineq-4', skillId: 'm-inequalities', difficulty: 2, type: 'mcq',
     prompt: 'A student needs an average of at least 85 on four tests. The first three scores are 78, 88 and 82. What is the minimum score needed on the fourth test?',
     choices: ['85', '88', '92', '95'], answer: 2,
     hints: ['The total must be at least 4 × 85 = 340.', 'The first three scores sum to 248.'],
@@ -342,22 +341,22 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['The sign is flipped. (x − 3) means h = +3.', null, 'k is +5.', '2 is the coefficient a, not h.'],
   },
   {
-    id: 'q-quad-4', skillId: 'm-quadratics', difficulty: 4, type: 'mcq',
+    id: 'q-quad-4', skillId: 'm-quadratics', difficulty: 3, type: 'mcq',
     prompt: 'How many real solutions does 2x² − 4x + 5 = 0 have?',
     choices: ['0', '1', '2', 'Infinitely many'], answer: 0,
     hints: ['Use the discriminant b² − 4ac.'],
-    explanation: 'D = (−4)² − 4(2)(5) = 16 − 40 = −24. Since D < 0, there are no real solutions.',
-    whyWrong: [null, 'One solution requires D = 0.', 'Two solutions require D > 0.', 'A quadratic never has infinitely many solutions.'],
+    explanation: 'The discriminant is b² − 4ac = (−4)² − 4(2)(5) = 16 − 40 = −24. Because it is negative, there are no real solutions.',
+    whyWrong: [null, 'One real solution requires the discriminant to equal 0.', 'Two real solutions require the discriminant to be positive.', 'A quadratic never has infinitely many solutions.'],
   },
   {
-    id: 'q-quad-5', skillId: 'm-quadratics', difficulty: 5, type: 'spr',
+    id: 'q-quad-5', skillId: 'm-quadratics', difficulty: 3, type: 'spr',
     prompt: 'The equation x² − 8x + c = 0 has exactly one real solution. What is the value of c?',
     answer: ['16'],
     hints: ['Exactly one real solution means the discriminant is 0.', '(−8)² − 4(1)(c) = 0.'],
     explanation: 'Set D = 0: 64 − 4c = 0 → c = 16. Check: x² − 8x + 16 = (x − 4)², which has the single solution x = 4.',
   },
   {
-    id: 'q-quad-6', skillId: 'm-quadratics', difficulty: 5, type: 'mcq',
+    id: 'q-quad-6', skillId: 'm-quadratics', difficulty: 4, type: 'mcq',
     prompt: 'What is the sum of the solutions of 3x² − 12x + 7 = 0?',
     choices: ['−4', '4', '7/3', '12'], answer: 1,
     hints: ['You don\'t need to solve. Use the sum-of-roots shortcut.', 'Sum = −b/a.'],
@@ -394,9 +393,9 @@ export const MATH_QUESTIONS: Question[] = [
     id: 'q-prob-4', skillId: 'm-probability', difficulty: 2, type: 'mcq',
     prompt: 'The probability of rain tomorrow is 0.3 and the probability of strong wind is 0.5. If the two events are independent, what is the probability of both rain and strong wind?',
     choices: ['0.8', '0.15', '0.2', '0.35'], answer: 1,
-    hints: ['For independent events, P(A and B) = P(A) × P(B).'],
-    explanation: '"Independent" means one event does not change the probability of the other, so P(A and B) = P(A) × P(B) = 0.3 × 0.5 = 0.15. Adding the probabilities (0.8) would answer a different question: the chance of rain OR wind, before removing the overlap.',
-    whyWrong: ['Adding the probabilities gives a rough P(A or B), not P(A and B).', null, '0.2 is the difference.', '0.35 is an arithmetic slip.'],
+    hints: ['For independent events, multiply: P(rain and wind) = P(rain) × P(wind).'],
+    explanation: '"Independent" means one event does not change the probability of the other, so P(rain and wind) = P(rain) × P(wind) = 0.3 × 0.5 = 0.15. Adding the probabilities (0.8) does not answer this question, and it is not the chance of rain or wind either: that is 0.3 + 0.5 − 0.15 = 0.65.',
+    whyWrong: ['Adding gives 0.8, which is not P(rain and wind). It even overcounts P(rain or wind), which is 0.65.', null, '0.2 is the difference.', '0.35 is an arithmetic slip.'],
   },
 
   // ---------- Exponential (stage 4) ----------
@@ -417,7 +416,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['This keeps only 12% each year.', null, 'This subtracts 0.36 dollars, which mixes up linear and percent change.', 'This treats three 12% losses as one 36% loss (linear thinking).'],
   },
   {
-    id: 'q-expo-3', skillId: 'm-exponential', difficulty: 4, type: 'mcq',
+    id: 'q-expo-3', skillId: 'm-exponential', difficulty: 2, type: 'mcq',
     passage: 'x: 0, 1, 2, 3\nf(x): 6, 12, 24, 48',
     prompt: 'Which equation models the relationship in the table?',
     choices: ['f(x) = 6x + 6', 'f(x) = 6(2)ˣ', 'f(x) = 2(6)ˣ', 'f(x) = 12x'], answer: 1,
@@ -433,7 +432,7 @@ export const MATH_QUESTIONS: Question[] = [
     explanation: 'There are 18/6 = 3 half-lives. 80 → 40 → 20 → 10 grams. Formula: 80(1/2)³ = 10.',
   },
   {
-    id: 'q-expo-5', skillId: 'm-exponential', difficulty: 5, type: 'mcq',
+    id: 'q-expo-5', skillId: 'm-exponential', difficulty: 4, type: 'mcq',
     prompt: 'The function f(t) = 500(1.21)ᵗ models an investment after t years. Which equivalent expression shows the growth factor for each HALF-year?',
     choices: ['500(1.105)^(2t)', '500(1.1)^(2t)', '500(1.21)^(t/2)', '500(1.44)^(2t)'], answer: 1,
     hints: ['There are 2t half-years in t years.', 'What number squared equals 1.21?'],
@@ -458,7 +457,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: [null, '12/13 is cos A.', 'A sine can never be greater than 1.', '5/12 is tan A.'],
   },
   {
-    id: 'q-rt-3', skillId: 'm-right-tri', difficulty: 4, type: 'mcq',
+    id: 'q-rt-3', skillId: 'm-right-tri', difficulty: 2, type: 'mcq',
     prompt: 'A 30°-60°-90° triangle has a hypotenuse of length 10. What is the length of the longer leg?',
     choices: ['5', '5√2', '5√3', '10√3'], answer: 2,
     hints: ['The sides are in the ratio x : x√3 : 2x.', '2x = 10, so x = 5.'],
@@ -466,7 +465,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['5 is the SHORTER leg.', '5√2 belongs to a 45-45-90 triangle.', null, 'This uses x = 10 instead of 2x = 10.'],
   },
   {
-    id: 'q-rt-4', skillId: 'm-right-tri', difficulty: 4, type: 'mcq',
+    id: 'q-rt-4', skillId: 'm-right-tri', difficulty: 3, type: 'mcq',
     prompt: 'If sin(x°) = cos(25°) and 0 < x < 90, what is the value of x?',
     choices: ['25', '55', '65', '75'], answer: 2,
     hints: ['sin(θ) = cos(90° − θ) for complementary angles.'],
@@ -485,14 +484,14 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: [null, 'That is the intercept, 30.', 'This inverts the rate.', 'A linear model has no maximum.'],
   },
   {
-    id: 'q-sc-2', skillId: 'm-scatter', difficulty: 3, type: 'spr',
+    id: 'q-sc-2', skillId: 'm-scatter', difficulty: 1, type: 'spr',
     prompt: 'A line of best fit for plant height y (in cm) after x weeks is y = 2.5x + 30. What is the predicted plant height, in cm, after 8 weeks?',
     answer: ['50'],
     hints: ['Substitute x = 8.'],
     explanation: 'To make a prediction, substitute the x-value into the model: y = 2.5(8) + 30 = 20 + 30 = 50 cm. In context, the plant starts at about 30 cm and gains about 2.5 cm per week, so after 8 weeks it gains 20 cm.',
   },
   {
-    id: 'q-sc-3', skillId: 'm-scatter', difficulty: 4, type: 'mcq',
+    id: 'q-sc-3', skillId: 'm-scatter', difficulty: 3, type: 'mcq',
     prompt: 'Researchers randomly selected 200 students from one high school. They randomly assigned half to a new sleep program, and that group later had significantly higher test scores. Which conclusion is best supported?',
     choices: ['The program causes higher scores for all teenagers in the country.', 'The program likely caused higher scores for students at that high school.', 'No conclusion can be drawn because the sample is too small.', 'Higher scores cause students to sleep better.'],
     answer: 1,
@@ -501,7 +500,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['This overgeneralizes beyond the population that was sampled.', null, '200 randomly selected students is a reasonable sample.', 'This reverses the direction of cause and effect.'],
   },
   {
-    id: 'q-sc-4', skillId: 'm-scatter', difficulty: 4, type: 'mcq',
+    id: 'q-sc-4', skillId: 'm-scatter', difficulty: 2, type: 'mcq',
     prompt: 'A data point has an actual value of 42. The line of best fit predicts 45 at that x-value. What is the residual?',
     choices: ['3', '−3', '87', '0'], answer: 1,
     hints: ['Residual = actual − predicted.'],
@@ -511,7 +510,7 @@ export const MATH_QUESTIONS: Question[] = [
 
   // ---------- Nonlinear functions (stage 5) ----------
   {
-    id: 'q-nl-1', skillId: 'm-nonlinear', difficulty: 4, type: 'mcq',
+    id: 'q-nl-1', skillId: 'm-nonlinear', difficulty: 3, type: 'mcq',
     prompt: 'Let f(x) = x². The function g is defined by g(x) = f(x − 3) + 2. What is the vertex of the graph of g?',
     choices: ['(−3, 2)', '(3, 2)', '(3, −2)', '(2, 3)'], answer: 1,
     hints: ['f(x − h) shifts the graph RIGHT by h.', '+2 outside shifts it up by 2.'],
@@ -519,14 +518,14 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['f(x − 3) shifts RIGHT, not left.', null, '+2 shifts the graph up.', 'The coordinates are swapped.'],
   },
   {
-    id: 'q-nl-2', skillId: 'm-nonlinear', difficulty: 5, type: 'spr',
+    id: 'q-nl-2', skillId: 'm-nonlinear', difficulty: 4, type: 'spr',
     prompt: 'p(x) = x³ − 2x² − 5x + 6. Given that p(1) = 0, what is the largest zero of p?',
     answer: ['3'],
     hints: ['p(1) = 0 means (x − 1) is a factor.', 'p(x) = (x − 1)(x² − x − 6). Factor the quadratic.'],
     explanation: 'Since p(1) = 0, (x − 1) is a factor. Dividing gives p(x) = (x − 1)(x² − x − 6) = (x − 1)(x − 3)(x + 2). The zeros are 1, 3 and −2, so the largest is 3.',
   },
   {
-    id: 'q-nl-3', skillId: 'm-nonlinear', difficulty: 5, type: 'mcq',
+    id: 'q-nl-3', skillId: 'm-nonlinear', difficulty: 4, type: 'mcq',
     prompt: 'What is the solution set of √(x + 7) = x + 1?',
     choices: ['{2}', '{−3}', '{2, −3}', 'No solution'], answer: 0,
     hints: ['Square both sides, then solve the quadratic.', 'CHECK each solution in the original equation. Squaring can create extraneous roots.'],
@@ -534,12 +533,12 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: [null, '−3 is extraneous: a square root can\'t equal −2.', 'This includes the extraneous root without checking.', 'x = 2 works.'],
   },
   {
-    id: 'q-nl-4', skillId: 'm-nonlinear', difficulty: 5, type: 'mcq',
+    id: 'q-nl-4', skillId: 'm-nonlinear', difficulty: 3, type: 'mcq',
     prompt: 'What is the remainder when p(x) = 2x³ − 3x² + 4x − 5 is divided by (x − 2)?',
     choices: ['0', '7', '−7', '3'], answer: 1,
     hints: ['Remainder Theorem: the remainder of p(x) ÷ (x − a) is p(a).'],
     explanation: 'By the Remainder Theorem, the remainder of p(x) ÷ (x − 2) equals p(2). p(2) = 2(8) − 3(4) + 4(2) − 5 = 16 − 12 + 8 − 5 = 7. No long division is needed. A remainder of 0 would have meant (x − 2) is a factor.',
-    whyWrong: ['A remainder of 0 would mean (x − 2) is a factor.', null, 'A sign slip, or evaluating p(−2) partially.', 'An arithmetic slip.'],
+    whyWrong: ['A remainder of 0 would mean (x − 2) is a factor.', null, '−7 is the correct value with its sign reversed. p(2) = 16 − 12 + 8 − 5 = +7.', 'An arithmetic slip.'],
   },
   {
     id: 'q-nl-5', skillId: 'm-nonlinear', difficulty: 2, type: 'mcq',
@@ -552,7 +551,7 @@ export const MATH_QUESTIONS: Question[] = [
 
   // ---------- Circles (stage 5) ----------
   {
-    id: 'q-cir-1', skillId: 'm-circles', difficulty: 4, type: 'mcq',
+    id: 'q-cir-1', skillId: 'm-circles', difficulty: 2, type: 'mcq',
     prompt: 'What are the center and radius of the circle (x + 2)² + (y − 5)² = 49?',
     choices: ['Center (2, −5), radius 7', 'Center (−2, 5), radius 7', 'Center (−2, 5), radius 49', 'Center (2, −5), radius 49'], answer: 1,
     hints: ['Standard form (x − h)² + (y − k)² = r².', 'x + 2 = x − (−2).'],
@@ -560,7 +559,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['The signs of the center are flipped.', null, '49 is r². The radius is 7.', 'The signs are flipped AND r² is used as the radius.'],
   },
   {
-    id: 'q-cir-2', skillId: 'm-circles', difficulty: 5, type: 'spr',
+    id: 'q-cir-2', skillId: 'm-circles', difficulty: 4, type: 'spr',
     prompt: 'What is the radius of the circle x² + y² + 8x − 10y + 32 = 0?',
     answer: ['3'],
     hints: ['Complete the square for x and for y.', '(x + 4)² − 16 + (y − 5)² − 25 + 32 = 0.'],
@@ -575,7 +574,7 @@ export const MATH_QUESTIONS: Question[] = [
     whyWrong: ['This uses r instead of 2r.', null, 'This doubles the correct arc.', '18π is the full circumference.'],
   },
   {
-    id: 'q-cir-4', skillId: 'm-circles', difficulty: 4, type: 'mcq',
+    id: 'q-cir-4', skillId: 'm-circles', difficulty: 2, type: 'mcq',
     prompt: 'What is 3π/4 radians in degrees?',
     choices: ['45°', '120°', '135°', '270°'], answer: 2,
     hints: ['π radians = 180°.'],

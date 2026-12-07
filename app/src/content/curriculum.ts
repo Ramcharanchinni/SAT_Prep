@@ -94,7 +94,7 @@ export const SKILLS: Skill[] = [
         steps: ['Let each equal angle be x.', '40 + x + x = 180 → 2x = 140.', 'x = 70.'],
         answer: '70°',
       },
-      traps: ['Assuming a figure is drawn to scale. Use the given facts, not how the figure looks.', 'Mixing up corresponding sides in similar triangles.'],
+      traps: ['Missing the note "Figure not drawn to scale". On the digital SAT, figures are drawn to scale unless that note appears. Either way, base your answer on the given facts, not on how the figure looks.', 'Mixing up corresponding sides in similar triangles.'],
       eliteTip: 'When two triangles share an angle (or have one pair of equal angles) and have a second pair of equal angles, they are similar (AA). Use that to set up proportions quickly.',
     },
   },
@@ -139,13 +139,13 @@ export const SKILLS: Skill[] = [
   {
     id: 'rw-boundaries', domainId: 'sec', name: 'Sentence Boundaries & Punctuation', stage: 1, prerequisites: [],
     lesson: {
-      overview: 'Boundary questions test how to join or separate clauses correctly. They make up roughly half of the grammar questions on the SAT, and you can master them completely.',
+      overview: 'Boundary questions test how to join or separate clauses correctly. They make up a large share of the grammar questions on the SAT, and you can master them completely.',
       keyIdeas: [
         'Independent clause (IC) = subject + verb + complete thought.',
         'IC. IC   |   IC; IC   |   IC, and IC (comma + FANBOYS: for, and, nor, but, or, yet, so).',
         'A comma alone between two ICs is a comma splice. It is always wrong.',
         'A colon comes after a complete IC and introduces an explanation or a list.',
-        'Words like "however" and "therefore" are not FANBOYS. When one of them begins a second independent clause, it needs a semicolon or a period before it and a comma after it ("IC; however, IC"). When it merely interrupts a single clause, it is set off by commas ("The results, however, were mixed").',
+        'Words like "however" and "therefore" are not FANBOYS. When one of them begins a second independent clause, it needs a semicolon or a period before it and a comma after it ("IC; however, IC"). When it merely interrupts a single clause, it is set off by commas ("The results, however, were mixed"). When it ends the first clause, the semicolon comes after it ("IC, however; IC"). Decide which clause it belongs to by meaning.',
       ],
       strategy: ['Find the punctuation point and ask: "Is the part before it an IC? Is the part after it an IC?"', 'Choose the punctuation that matches the pattern.', 'If two choices do the same job (a period and a semicolon), the question tests something else, so check the rest of the answer.'],
       workedExample: {
@@ -189,7 +189,7 @@ export const SKILLS: Skill[] = [
         'Special products: (a + b)² = a² + 2ab + b², and a² − b² = (a − b)(a + b).',
         'Factor out the GCF first.',
       ],
-      strategy: ['Expand everything, then combine like terms.', 'To check equivalence, plug in a simple number like x = 2 into both expressions.', 'For "which is equivalent" questions with exponents, convert everything to the same base.'],
+      strategy: ['Expand everything, then combine like terms.', 'To check equivalence, plug the same number into both expressions. Use 3, not 0, 1 or 2, which can make different expressions agree by coincidence. A mismatch rules a choice out; if two choices still match, try a second number.', 'For "which is equivalent" questions with exponents, convert everything to the same base.'],
       workedExample: {
         problem: 'Which is equivalent to (2x³)² · x⁻¹?',
         steps: ['(2x³)² = 4x⁶.', '4x⁶ · x⁻¹ = 4x⁵.'],
@@ -294,7 +294,7 @@ export const SKILLS: Skill[] = [
         answer: '(C) Moreover',
       },
       traps: ['Picking "However" just because the second sentence starts a new idea.', 'Picking "Consequently" when there is no cause-and-effect relationship.'],
-      eliteTip: 'When two choices mean the same thing (e.g., "Therefore" and "Thus"), neither can be the single correct answer, so eliminate both.',
+      eliteTip: 'When two choices mean exactly the same thing (e.g., "Therefore" and "Thus"), neither can be the single correct answer, so eliminate both. Contrast words are not all alike, though: "however" marks a general contrast, "nevertheless" and "still" mean "in spite of that", "in contrast" compares two different things, and "instead" replaces one thing with another.',
     },
   },
 
@@ -308,7 +308,7 @@ export const SKILLS: Skill[] = [
         'Elimination: add or subtract the equations to cancel a variable.',
         'One solution: different slopes. No solution: same slope, different intercept (parallel). Infinitely many: the same line.',
       ],
-      strategy: ['If a variable already has coefficient 1, substitute.', 'If the coefficients line up, eliminate.', 'Check what the question asks for. Often it is x + y, which you can get by adding the equations.'],
+      strategy: ['If a variable already has coefficient 1, substitute.', 'If the coefficients line up, eliminate.', 'Check what the question asks for. If it is an expression such as x + y or 3x − y, adding or subtracting the equations sometimes gives it directly, with no need to find x and y separately.'],
       workedExample: {
         problem: 'Solve: 2x + 3y = 12 and x − y = 1.',
         steps: ['From the second equation, x = y + 1.', '2(y + 1) + 3y = 12 → 5y + 2 = 12 → y = 2.', 'x = 3.'],
@@ -454,7 +454,7 @@ export const SKILLS: Skill[] = [
         answer: '4/5',
       },
       traps: ['Using the hypotenuse as a leg.', 'Labeling sides relative to the wrong angle.'],
-      eliteTip: 'In right triangle ABC, sin A = cos B always, since A + B = 90°. Hard questions hide this identity.',
+      eliteTip: 'In a right triangle with the right angle at C, sin A = cos B, because the two acute angles add to 90°. Hard questions hide this identity.',
     },
   },
   {
@@ -575,7 +575,7 @@ export const SKILLS: Skill[] = [
         answer: '(B)',
       },
       traps: ['Mixing a comma with a dash around the same phrase.', 'Adding commas around essential names.'],
-      eliteTip: 'A title before a name ("biologist Rachel Carson") takes NO comma. An appositive after a name ("Rachel Carson, a biologist,") takes two.',
+      eliteTip: 'A title before a name ("biologist Rachel Carson") takes NO comma. An appositive after a name ("Rachel Carson, a biologist,") takes two. The exception: when "the" or a possessive already points to one particular person ("the book\'s author, Rachel Carson, …"), the name is extra information and takes two commas.',
     },
   },
 ];

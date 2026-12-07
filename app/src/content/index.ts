@@ -1,4 +1,5 @@
-import type { Question } from '../core/types';
+import type { Difficulty, Question } from '../core/types';
+import { SKILLS } from './curriculum';
 import { MATH_QUESTIONS } from './questions-math';
 import { RW_QUESTIONS } from './questions-rw';
 
@@ -12,6 +13,14 @@ export * from './curriculum';
 export const QUESTIONS: Question[] = [...MATH_QUESTIONS, ...RW_QUESTIONS];
 export const BUILT_IN_COUNT = QUESTIONS.length;
 export const questionById = new Map(QUESTIONS.map((q) => [q.id, q]));
+
+/** Records on each skill the hardest level its questions reach, which sets the bar for mastering it. */
+function markTopLevels(): void {
+  const top = new Map<string, Difficulty>();
+  for (const q of QUESTIONS) if (q.difficulty > (top.get(q.skillId) ?? 0)) top.set(q.skillId, q.difficulty);
+  for (const s of SKILLS) s.topLevel = top.get(s.id);
+}
+markTopLevels();
 
 /** True when the question is in the bank right now. Pack questions are missing until their pack has loaded. */
 export const hasQuestion = (id: string): boolean => questionById.has(id);
@@ -29,5 +38,6 @@ export function addQuestions(list: Question[]): number {
     QUESTIONS.push(q);
     added += 1;
   }
+  if (added) markTopLevels();
   return added;
 }

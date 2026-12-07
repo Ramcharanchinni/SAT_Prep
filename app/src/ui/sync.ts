@@ -1,5 +1,5 @@
 // Talks to the optional class server. The app works fully without it.
-import { DOMAINS, SKILLS } from '../content';
+import { QUESTIONS, SKILLS } from '../content';
 import { importState } from '../core/storage';
 import { buildSummary, isIdentity, parseSyncCode, uuidFromBytes, type SyncIdentity } from '../core/sync';
 import type { AppState } from '../core/types';
@@ -59,7 +59,7 @@ export async function serverAvailable(): Promise<boolean> {
 
 export async function pushState(state: AppState): Promise<void> {
   const me = ensureIdentity();
-  const res = await request(`students/${me.id}`, { method: 'PUT', body: JSON.stringify({ state, summary: buildSummary(state, DOMAINS, SKILLS) }) }, me.token);
+  const res = await request(`students/${me.id}`, { method: 'PUT', body: JSON.stringify({ state, summary: buildSummary(state, SKILLS, QUESTIONS) }) }, me.token);
   if (!res.ok) throw Object.assign(new Error(await errorText(res)), { status: res.status });
 }
 

@@ -1,11 +1,14 @@
 // Local-first persistence with schema versioning and corruption recovery.
 // A future sync backend can store this same AppState shape unchanged.
 import type { AppState } from './types';
+import { answerCredit } from './mastery';
 import { DEFAULT_THEME } from './themes';
 
 export const SCHEMA_VERSION = 1;
 const KEY = 'sat-ascend:state';
 const MAX_ATTEMPTS_KEPT = 2000;
+/** Far more than the question bank holds; a bound so a damaged or hostile save cannot grow without limit. */
+export const MAX_FIRST_TRIES_KEPT = 5000;
 
 export function defaultState(): AppState {
   return {
@@ -17,6 +20,7 @@ export function defaultState(): AppState {
     tests: [],
     studyLog: {},
     lessonsDone: [],
+    firstTries: {},
     settings: { breakEveryMinutes: 25, lateNightReminder: true, tourSeen: false, largeText: false, theme: DEFAULT_THEME, syncEnabled: false },
   };
 }
@@ -36,8 +40,24 @@ export function migrate(raw: unknown): AppState {
     tests: Array.isArray(s.tests) ? s.tests : [],
     studyLog: s.studyLog ?? {},
     lessonsDone: Array.isArray(s.lessonsDone) ? [...new Set(s.lessonsDone.filter((x): x is string => typeof x === 'string'))].slice(0, 500) : [],
+    firstTries: firstTriesOf(s),
     schemaVersion: SCHEMA_VERSION,
   };
+}
+
+/** The first-try record of a save. A save from before these were kept gets them from its answer log. */
+function firstTriesOf(s: Partial<AppState>): Record<string, number> {
+  const kept: Record<string, number> = {};
+  const saved = s.firstTries;
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    for (const [id, v] of Object.entries(saved).slice(0, MAX_FIRST_TRIES_KEPT)) if (typeof v === 'number' && v >= 0 && v <= 1) kept[id] = v;
+    return kept;
+  }
+  // The earliest answer to each question that is still in the log stands in for the first try.
+  for (const a of Array.isArray(s.attempts) ? s.attempts : []) {
+    if (a && typeof a.questionId === 'string' && !Object.hasOwn(kept, a.questionId)) kept[a.questionId] = answerCredit(!!a.correct, Number(a.hintsUsed) || 0);
+  }
+  return kept;
 }
 
 export function loadState(store: Pick<Storage, 'getItem' | 'setItem'> = localStorage): AppState {

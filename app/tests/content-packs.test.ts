@@ -78,6 +78,19 @@ describe('shipped packs', async () => {
     }
   });
 
+  it('Reading and Writing questions in packs use the real test\'s format: a 25 to 150 word passage, one blank, choices made of words', () => {
+    const problems: string[] = [];
+    for (const { raw } of packs) {
+      for (const q of raw.questions.filter((x: { skillId: string }) => x.skillId.startsWith('rw-'))) {
+        const words = String(q.passage ?? '').trim().split(/\s+/).filter(Boolean).length;
+        if (words < 25 || words > 150) problems.push(`${q.id}: ${words} words`);
+        if ((String(q.passage ?? '').match(/_{3,}/g) ?? []).length > 1) problems.push(`${q.id}: more than one blank`);
+        for (const c of q.choices ?? []) if (!/[\p{L}\p{N}]/u.test(c) || /no punctuation/i.test(c)) problems.push(`${q.id}: the choice "${c}" has no words`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
   it('every pack question explains each wrong choice, and grid-in answers agree with themselves', () => {
     for (const { raw } of packs) {
       for (const q of raw.questions) {

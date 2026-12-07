@@ -367,6 +367,9 @@ label.check input { width: 20px; height: 20px; min-height: 0; padding: 0; margin
 .dial-track, .dial-band { fill: none; stroke-width: 18; }
 .dial-track { stroke: var(--track); }
 .dial-band.sky { stroke: var(--sky); } .dial-band.mint { stroke: var(--mint); } .dial-band.accent { stroke: var(--accent); } .dial-band.coral { stroke: var(--coral); } .dial-band.grape { stroke: var(--grape); }
+/* Above what the course's questions can measure: the bands are faded, and a line marks where that begins. */
+.dial-beyond { fill: none; stroke: var(--card); stroke-width: 20; opacity: .72; }
+.dial-limit { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 .dial-tick { stroke: var(--muted); stroke-width: 2; }
 .dial-num { font: 700 10px var(--mono); fill: var(--muted); }
 .dial-needle { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; } .dial-needle.idle { opacity: .3; }

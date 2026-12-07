@@ -1,6 +1,6 @@
 // Pure state transitions. The UI never mutates AppState directly; it calls these.
 import type { AppState, Question, StageId, TestResult } from './types';
-import { updateSkill } from './mastery';
+import { answerCredit, updateSkill } from './mastery';
 import { scheduleReview } from './review';
 import { todayKey } from './storage';
 
@@ -10,8 +10,11 @@ export function recordAnswer(state: AppState, a: AnswerInput, now = new Date()):
   const { question: q } = a;
   const seconds = Math.max(1, Math.min(600, Math.round(a.seconds))); // clamp runaway timers (tab left open)
   const day = todayKey(now);
+  const firstTries = state.firstTries ?? {};
   return {
     ...state,
+    // Only the first meeting with a question is kept here. The score estimate reads nothing else, so repeats cannot raise it.
+    firstTries: Object.hasOwn(firstTries, q.id) ? firstTries : { ...firstTries, [q.id]: answerCredit(a.correct, a.hintsUsed) },
     skills: { ...state.skills, [q.skillId]: updateSkill(state.skills[q.skillId], q.difficulty, a.correct, a.hintsUsed, now) },
     review: scheduleReview(state.review, q.id, a.correct, now),
     attempts: [...state.attempts, { questionId: q.id, skillId: q.skillId, correct: a.correct, hintsUsed: a.hintsUsed, seconds, at: now.toISOString() }],

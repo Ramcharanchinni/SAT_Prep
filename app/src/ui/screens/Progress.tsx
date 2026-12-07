@@ -1,4 +1,4 @@
-import { DOMAINS, SKILLS } from '../../content';
+import { DOMAINS, QUESTIONS, SKILLS } from '../../content';
 import { badges } from '../../core/badges';
 import { mastery } from '../../core/mastery';
 import { RANKS, rankOf } from '../../core/rank';
@@ -22,7 +22,7 @@ const CHART = { w: 560, h: 120 };
 /** The trail log: rank, study time drawn as an elevation profile, patches earned, and mastery by subject. */
 export function Progress() {
   const { state } = useApp();
-  const est = estimateTotal(state, DOMAINS, SKILLS);
+  const est = estimateTotal(state, QUESTIONS);
   const total = state.attempts.length;
   const correct = state.attempts.filter((a) => a.correct).length;
   const minutes = Object.values(state.studyLog).reduce((a, b) => a + b, 0);
@@ -49,7 +49,7 @@ export function Progress() {
           <h1>Progress</h1>
           <p className="muted">
             {estimateReady(state)
-              ? `Estimated ${est.total} · R&W ${est.rw.score} · Math ${est.math.score}`
+              ? `Estimated ${est.total}${est.atCeiling ? '+' : ''} · R&W ${est.rw.score}${est.rw.atCeiling ? '+' : ''} · Math ${est.math.score}${est.math.atCeiling ? '+' : ''} · from first tries only, up to about ${est.ceiling}`
               : `Answer ${MIN_ANSWERS_FOR_ESTIMATE - total} more questions to unlock your score estimate.`}
           </p>
         </div>
@@ -108,7 +108,7 @@ export function Progress() {
 
       {DOMAINS.map((d) => {
         const sk = SKILLS.filter((s) => s.domainId === d.id);
-        const avg = sk.reduce((a, s) => a + mastery(state.skills[s.id]), 0) / sk.length;
+        const avg = sk.reduce((a, s) => a + mastery(state.skills[s.id], s.topLevel), 0) / sk.length;
         return (
           <Card key={d.id}>
             <div className="row between"><h2><Icon name={d.section === 'math' ? 'ruler' : 'book'} /> {d.name}</h2><span className="muted small">{Math.round(d.examWeight * 100)}% of section</span></div>
@@ -118,7 +118,7 @@ export function Progress() {
               return (
                 <div key={s.id} className="skill-row">
                   <span className="skill-row-name">{s.name}</span>
-                  <span className="skill-row-bar"><Bar value={mastery(st)} /></span>
+                  <span className="skill-row-bar"><Bar value={mastery(st, s.topLevel)} /></span>
                   <span className="small muted">{st ? `${st.correct}/${st.attempts}` : '—'}</span>
                 </div>
               );

@@ -44,10 +44,10 @@ export function buildCourses(state: AppState, domains: Domain[], skills: Skill[]
         const st = state.skills[skill.id];
         const attempts = st?.attempts ?? 0;
         const locked = skill.stage > state.unlockedStage;
-        const mastered = isMastered(st);
+        const mastered = isMastered(st, skill.topLevel);
         const lessonDone = done.has(skill.id);
         const status: ModuleStatus = locked ? 'locked' : mastered ? 'mastered' : attempts > 0 ? 'practising' : lessonDone ? 'learning' : 'new';
-        return { skill, status, mastery: mastery(st), attempts, lessonDone, practised: attempts >= PRACTISED_AFTER, mastered };
+        return { skill, status, mastery: mastery(st, skill.topLevel), attempts, lessonDone, practised: attempts >= PRACTISED_AFTER, mastered };
       });
     const steps = modules.reduce((a, m) => a + Number(m.lessonDone) + Number(m.practised) + Number(m.mastered), 0);
     const avg = modules.length ? modules.reduce((a, m) => a + m.mastery, 0) / modules.length : 0;
@@ -82,7 +82,7 @@ export function criticalReason(c: Course): string {
  */
 export function buildCoursePractice(domainId: string, state: AppState, skills: Skill[], questions: Question[], size = 8): Question[] {
   const open = skills.filter((s) => s.domainId === domainId && s.stage <= state.unlockedStage)
-    .sort((a, b) => mastery(state.skills[a.id]) - mastery(state.skills[b.id]));
+    .sort((a, b) => mastery(state.skills[a.id], a.topLevel) - mastery(state.skills[b.id], b.topLevel));
   if (!open.length) return [];
   const recent = new Set(state.attempts.slice(-60).map((a) => a.questionId));
   const pools = open.map((s) => {

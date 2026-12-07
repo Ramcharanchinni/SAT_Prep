@@ -31,7 +31,7 @@
   {
    "id": "p2611-lin-2",
    "skillId": "m-lin-eq",
-   "difficulty": 4,
+   "difficulty": 2,
    "type": "spr",
    "prompt": "If (3x − 5)/4 = (x + 7)/2, what is the value of x?",
    "answer": [
@@ -48,24 +48,24 @@
    "skillId": "m-ratios",
    "difficulty": 3,
    "type": "mcq",
-   "prompt": "The price of a jacket was increased by 20% and then the new price was decreased by 25%. The final price is what percent of the original price?",
+   "prompt": "After a 20% discount, a pair of shoes costs $68. What was the original price of the shoes?",
    "choices": [
-    "95%",
-    "90%",
-    "105%",
-    "85%"
+    "$81.60",
+    "$85.00",
+    "$88.00",
+    "$54.40"
    ],
    "answer": 1,
    "hints": [
-    "Turn each change into a multiplier.",
-    "A 20% increase is × 1.20 and a 25% decrease is × 0.75."
+    "After a 20% discount you pay 80% of the original price.",
+    "Write 0.80 × original = 68, then divide."
    ],
-   "explanation": "Multiply the factors: 1.20 × 0.75 = 0.90. The final price is 90% of the original. Percent changes in a row are multiplied, never added.",
+   "explanation": "A 20% discount leaves 80% of the original price, so 0.80 × original = 68. Divide: original = 68 ÷ 0.80 = 85. Check: 20% of $85 is $17, and 85 − 17 = 68. ✔",
    "whyWrong": [
-    "95% comes from adding the changes (+20 − 25 = −5). Successive percent changes must be multiplied.",
+    "$81.60 adds 20% of the sale price (68 × 1.20). The 20% was taken from the original price, which is larger.",
     null,
-    "The second change is a decrease larger than the increase, so the final price cannot be above the original.",
-    "85% subtracts too much. 1.20 × 0.75 is exactly 0.90."
+    "$88.00 adds $20 instead of working with 20%.",
+    "$54.40 takes another 20% off the sale price instead of undoing the discount."
    ]
   },
   {
@@ -73,39 +73,39 @@
    "skillId": "m-ratios",
    "difficulty": 2,
    "type": "spr",
-   "prompt": "A car travels 150 miles in 2.5 hours. At the same average speed, how many miles will it travel in 4 hours?",
+   "prompt": "A machine fills 45 bottles every 3 minutes. At this rate, how many bottles does it fill in 2 hours?",
    "answer": [
-    "240"
+    "1800"
    ],
    "hints": [
-    "First find the speed in miles per hour.",
-    "150 ÷ 2.5 = 60 miles per hour."
+    "Find the number of bottles per minute first.",
+    "45 ÷ 3 = 15 bottles per minute. How many minutes are in 2 hours?"
    ],
-   "explanation": "Speed = 150 ÷ 2.5 = 60 miles per hour. In 4 hours the car travels 60 × 4 = 240 miles."
+   "explanation": "The rate is 45 ÷ 3 = 15 bottles per minute. Two hours is 120 minutes, so the machine fills 15 × 120 = 1,800 bottles. The units must match before you multiply: the rate is per minute, so the time must be in minutes."
   },
   {
    "id": "p2611-geo-1",
    "skillId": "m-geo-basics",
    "difficulty": 3,
    "type": "mcq",
-   "prompt": "In triangle ABC, the measures of angles A, B and C are 2x°, (x + 10)° and (3x − 10)°. What is the measure, in degrees, of the largest angle?",
+   "prompt": "In triangle PQR, the measure of angle P is 48° and the measure of angle Q is 67°. Side QR is extended past R to a point S. What is the measure, in degrees, of angle PRS?",
    "choices": [
-    "60",
-    "80",
-    "90",
-    "40"
+    "65",
+    "113",
+    "115",
+    "132"
    ],
-   "answer": 1,
+   "answer": 2,
    "hints": [
-    "The three angles of a triangle add to 180°.",
-    "2x + (x + 10) + (3x − 10) = 6x."
+    "Angle PRS is an exterior angle of the triangle at R.",
+    "An exterior angle of a triangle equals the sum of the two interior angles that are not next to it."
    ],
-   "explanation": "The angles sum to 180: 2x + x + 10 + 3x − 10 = 6x = 180, so x = 30. The angles are 60°, 40° and 80°. The largest is 80°.",
+   "explanation": "Angle PRS is an exterior angle at R, so it equals the sum of the two remote interior angles: 48 + 67 = 115. You can also find the interior angle at R first: 180 − 48 − 67 = 65, and the exterior angle is 180 − 65 = 115.",
    "whyWrong": [
-    "60° is angle A (2x), which is not the largest.",
+    "65 is the interior angle at R. Angle PRS is the exterior angle beside it, 180 − 65.",
+    "113 is 180 − 67. It ignores angle P.",
     null,
-    "No angle equals 90°. With x = 30 the angles are 60°, 40° and 80°.",
-    "40° is angle B, the smallest angle."
+    "132 is 180 − 48. It ignores angle Q."
    ]
   },
   {
@@ -281,7 +281,7 @@
   {
    "id": "p2611-quad-2",
    "skillId": "m-quadratics",
-   "difficulty": 4,
+   "difficulty": 3,
    "type": "mcq",
    "prompt": "What are the coordinates of the vertex of the graph of y = 2x² − 8x + 3 in the xy-plane?",
    "choices": [
@@ -357,90 +357,100 @@
    "id": "p2611-rt-1",
    "skillId": "m-right-tri",
    "difficulty": 3,
-   "type": "spr",
-   "prompt": "The legs of a right triangle have lengths 9 and 12. What is the length of the hypotenuse?",
-   "answer": [
-    "15"
+   "type": "mcq",
+   "prompt": "A square has a diagonal of length 10. What is the length of one side of the square?",
+   "choices": [
+    "5",
+    "5√2",
+    "5√3",
+    "10√2"
    ],
+   "answer": 1,
    "hints": [
-    "Use the Pythagorean theorem: a² + b² = c².",
-    "81 + 144 = 225"
+    "The diagonal splits the square into two 45°-45°-90° triangles.",
+    "In a 45°-45°-90° triangle the hypotenuse is a leg times √2. Here the hypotenuse is 10."
    ],
-   "explanation": "c² = 9² + 12² = 81 + 144 = 225, so c = 15. This is a 3-4-5 triangle scaled by 3."
+   "explanation": "The diagonal of a square is the hypotenuse of a 45°-45°-90° triangle whose legs are the sides of the square. So side × √2 = 10, and side = 10/√2 = 5√2 (about 7.07). Check: (5√2)² + (5√2)² = 50 + 50 = 100 = 10². ✔",
+   "whyWrong": [
+    "5 is half the diagonal. The side is the diagonal divided by √2, not by 2.",
+    null,
+    "5√3 is the longer leg of a 30°-60°-90° triangle with hypotenuse 10, which is a different triangle.",
+    "10√2 multiplies by √2 instead of dividing. That would be the diagonal of a square with side 10."
+   ]
   },
   {
    "id": "p2611-scat-1",
    "skillId": "m-scatter",
    "difficulty": 3,
    "type": "mcq",
-   "prompt": "The line of best fit y = 2.5x + 10 models the height y, in centimeters, of a plant x weeks after it was planted. What is the best interpretation of 2.5 in this context?",
+   "prompt": "In a random sample of 400 residents of a city, 56% said they support a new bus route. The margin of error for the estimate is 5 percentage points. Which conclusion is best supported?",
    "choices": [
-    "The predicted height of the plant, in centimeters, when it was planted",
-    "The number of weeks it takes the plant to grow 1 centimeter",
-    "The predicted increase in the plant's height, in centimeters, each week",
-    "The total predicted height of the plant, in centimeters, after 10 weeks"
+    "Exactly 56% of all residents of the city support the route.",
+    "It is plausible that between 51% and 61% of all residents of the city support the route.",
+    "At least 61% of all residents of the city support the route.",
+    "It is certain that between 51% and 61% of all residents of the city support the route."
    ],
-   "answer": 2,
+   "answer": 1,
    "hints": [
-    "2.5 is the slope. What does a slope tell you?",
-    "Slope is the change in y for each increase of 1 in x."
+    "The margin of error describes the whole population, not the 400 people who were asked.",
+    "56% − 5% and 56% + 5% give the ends of the range."
    ],
-   "explanation": "The slope 2.5 is the predicted change in height (centimeters) for each additional week. The plant is predicted to grow 2.5 centimeters per week.",
+   "explanation": "A sample gives an estimate, and the margin of error says how far the true value for the whole population could plausibly be from it. 56% ± 5 percentage points gives a plausible range of 51% to 61% for all residents. It is a statement about the population, and it is not a guarantee.",
    "whyWrong": [
-    "The height at planting (x = 0) is the y-intercept, 10.",
-    "That would be 1/2.5 = 0.4 weeks, the reciprocal of the slope.",
+    "A sample cannot give the exact value for the whole city. That is why a margin of error is reported.",
     null,
-    "After 10 weeks the predicted height is 2.5(10) + 10 = 35 centimeters."
+    "61% is the top of the plausible range, not a minimum.",
+    "A margin of error gives a plausible range, not a certainty. The true value for the city could lie outside it."
    ]
   },
   {
    "id": "p2611-nl-1",
    "skillId": "m-nonlinear",
-   "difficulty": 4,
+   "difficulty": 3,
    "type": "mcq",
-   "prompt": "The graph of the function f is a parabola with vertex (1, −4). The function g is defined by g(x) = f(x − 3) + 2. What is the vertex of the graph of g?",
+   "prompt": "The graph of y = f(x) is reflected across the x-axis and then shifted up 5 units. Which equation represents the new graph?",
    "choices": [
-    "(−2, −2)",
-    "(4, −6)",
-    "(4, −2)",
-    "(−2, −6)"
+    "y = f(−x) + 5",
+    "y = −f(x) + 5",
+    "y = −f(x + 5)",
+    "y = −f(x) − 5"
    ],
-   "answer": 2,
+   "answer": 1,
    "hints": [
-    "Replacing x with x − 3 shifts the graph horizontally. In which direction?",
-    "f(x − 3) shifts 3 units right. Adding 2 shifts 2 units up."
+    "Reflecting across the x-axis changes the sign of every y-value.",
+    "Do the steps in order: first y = −f(x), then add 5 to the result."
    ],
-   "explanation": "f(x − 3) moves the graph 3 units to the right, and + 2 moves it 2 units up. The vertex moves from (1, −4) to (1 + 3, −4 + 2) = (4, −2).",
+   "explanation": "Reflecting a graph across the x-axis replaces y with its opposite: y = −f(x). Shifting up 5 units then adds 5 to the output: y = −f(x) + 5. The order matters: shifting first and reflecting second would give y = −(f(x) + 5) = −f(x) − 5.",
    "whyWrong": [
-    "x − 3 shifts the graph right, not left, so the x-coordinate is 1 + 3 = 4.",
-    "The + 2 shifts the graph up, so the y-coordinate is −4 + 2 = −2.",
+    "f(−x) reflects the graph across the y-axis, not the x-axis.",
     null,
-    "Both shifts are reversed. The graph moves right 3 and up 2."
+    "Adding 5 inside the function shifts the graph left 5 units, not up.",
+    "This is the result of shifting up first and reflecting second."
    ]
   },
   {
    "id": "p2611-circ-1",
    "skillId": "m-circles",
-   "difficulty": 4,
+   "difficulty": 3,
    "type": "mcq",
-   "prompt": "In the xy-plane, a circle has the equation x² + y² − 6x + 4y = 12. What is the radius of the circle?",
+   "prompt": "In the xy-plane, a circle has center (2, −1) and passes through the point (5, 3). Which equation represents the circle?",
    "choices": [
-    "√12",
-    "5",
-    "25",
-    "√13"
+    "(x + 2)² + (y − 1)² = 25",
+    "(x − 2)² + (y + 1)² = 25",
+    "(x − 2)² + (y + 1)² = 5",
+    "(x − 5)² + (y − 3)² = 25"
    ],
    "answer": 1,
    "hints": [
-    "Complete the square for the x terms and for the y terms.",
-    "(x − 3)² adds 9 and (y + 2)² adds 4 to both sides."
+    "The radius is the distance from the center to any point on the circle.",
+    "From (2, −1) to (5, 3) is 3 across and 4 up. What is r²?"
    ],
-   "explanation": "Complete the square: (x² − 6x + 9) + (y² + 4y + 4) = 12 + 9 + 4, so (x − 3)² + (y + 2)² = 25. The radius is √25 = 5.",
+   "explanation": "The radius is the distance from the center (2, −1) to the point (5, 3): r² = (5 − 2)² + (3 − (−1))² = 9 + 16 = 25. A circle with center (h, k) has the equation (x − h)² + (y − k)² = r², so the equation is (x − 2)² + (y + 1)² = 25.",
    "whyWrong": [
-    "12 is not r². The 9 and 4 added when completing the square must be added to the right side as well.",
+    "The signs are reversed: this circle has center (−2, 1).",
     null,
-    "25 is r², not the radius.",
-    "13 is 9 + 4 only. The right side is 12 + 9 + 4 = 25."
+    "The right side must be r² = 25, not r = 5.",
+    "This uses the point on the circle as the center."
    ]
   },
   {
@@ -472,7 +482,7 @@
   {
    "id": "p2611-wic-2",
    "skillId": "rw-words",
-   "difficulty": 4,
+   "difficulty": 2,
    "type": "mcq",
    "passage": "The biologist cautioned that her findings were ______: the pattern appeared in only one season of data, and she would need several more years of observations before drawing firm conclusions.",
    "prompt": "Which choice completes the text with the most logical and precise word?",
@@ -500,25 +510,25 @@
    "skillId": "rw-central",
    "difficulty": 2,
    "type": "mcq",
-   "passage": "For decades, city planners treated street trees mainly as decoration. Recent studies suggest they do far more: trees shade pavement, lowering summer temperatures by several degrees, and their roots absorb rainwater that would otherwise flood storm drains. Some cities now count trees as part of their infrastructure, alongside pipes and roads.",
+   "passage": "Wood is making a comeback as a material for tall buildings. Engineers can now glue layers of timber into panels that are strong enough to support towers of eighteen stories or more. Because trees absorb carbon as they grow, builders hope the panels will also have a smaller effect on the climate than concrete or steel.",
    "prompt": "Which choice best states the main idea of the text?",
    "choices": [
-    "City planners have always valued street trees more than pipes and roads.",
-    "Street trees are mainly useful because they make cities more attractive.",
-    "Flooding is the most serious problem that modern cities face.",
-    "Street trees provide practical benefits that have led some cities to treat them as infrastructure."
+    "Concrete and steel are no longer used in the construction of tall buildings.",
+    "Trees absorb carbon from the atmosphere as they grow.",
+    "Engineered timber panels now make tall wooden buildings possible and may offer a benefit for the climate.",
+    "Wooden towers are stronger than towers built of concrete or steel."
    ],
-   "answer": 3,
+   "answer": 2,
    "hints": [
-    "Look for the contrast between how trees were treated \"for decades\" and what recent studies suggest.",
-    "The last sentence tells you how some cities now think of trees."
+    "Which choice covers both the new panels and the reason builders are interested in them?",
+    "One choice is true but covers only a single detail of the text."
    ],
-   "explanation": "The text moves from trees as \"decoration\" to evidence of practical benefits (cooling, absorbing rainwater) and ends with cities counting trees as infrastructure. The correct choice covers the whole text.",
+   "explanation": "The text says that wood is returning as a material for tall buildings, explains what makes that possible (strong glued panels), and gives a reason builders care (a smaller effect on the climate). The correct choice covers all of that.",
    "whyWrong": [
-    "The text says planners long treated trees as decoration, so they did not always value them highly.",
-    "This is the old view that the text says recent studies have gone beyond.",
-    "Flooding is one detail, not the main idea, and the text never ranks cities' problems.",
-    null
+    "The text compares timber with concrete and steel. It never says they are no longer used.",
+    "This is one supporting detail, not the main idea.",
+    null,
+    "The text says the panels are strong enough for tall towers, not that they are stronger than concrete or steel."
    ]
   },
   {
@@ -552,7 +562,7 @@
    "skillId": "rw-boundaries",
    "difficulty": 2,
    "type": "mcq",
-   "passage": "The museum's new wing opened in ______ features more than two hundred works by local artists.",
+   "passage": "The museum's new wing opened in ______ features more than two hundred works by local artists, many of whom had never shown their paintings in public before.",
    "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
    "choices": [
     "March, it",
@@ -563,7 +573,7 @@
    "answer": 2,
    "hints": [
     "Are the words before and after the blank each a complete sentence?",
-    "Two complete sentences can be joined by a semicolon, but not by a comma alone."
+    "A comma alone cannot join two complete sentences. Which choice uses something stronger and adds nothing extra?"
    ],
    "explanation": "\"The museum's new wing opened in March\" and \"it features more than two hundred works by local artists\" are both complete sentences. A semicolon correctly joins them.",
    "whyWrong": [
@@ -578,7 +588,7 @@
    "skillId": "rw-boundaries",
    "difficulty": 3,
    "type": "mcq",
-   "passage": "Octopuses can change color in less than a ______ ability helps them hide from predators and signal to one another.",
+   "passage": "Octopuses can change color in less than a ______ ability helps them hide from predators and signal to one another. Special cells in their skin expand or shrink to show different pigments.",
    "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
    "choices": [
     "second. This",
@@ -589,7 +599,7 @@
    "answer": 0,
    "hints": [
     "Read each side of the blank on its own. Is each a complete sentence?",
-    "A period and a capital letter correctly separate two complete sentences."
+    "Which choice separates the two sentences without a comma splice or a stray comma?"
    ],
    "explanation": "\"Octopuses can change color in less than a second\" and \"This ability helps them hide ...\" are complete sentences. A period correctly separates them.",
    "whyWrong": [
@@ -628,26 +638,26 @@
   {
    "id": "p2611-str-2",
    "skillId": "rw-structure",
-   "difficulty": 4,
+   "difficulty": 3,
    "type": "mcq",
-   "passage": "Many people assume that deserts are lifeless at night. In fact, the hours after sunset are when the desert is busiest: rodents leave their burrows to gather seeds, owls and foxes hunt, and night-blooming cactus flowers open for the bats and moths that pollinate them.",
-   "prompt": "Which choice best describes the main function of the second sentence in the text?",
+   "passage": "In 1928, the scientist Alexander Fleming returned from a holiday to find that mold had killed the bacteria in one of his culture dishes. He might have thrown the dish away; instead, he investigated, and the result was the discovery of penicillin. Chance, in science, tends to reward those who are prepared to notice it.",
+   "prompt": "Which choice best describes the function of the last sentence in the text?",
    "choices": [
-    "It restates the assumption made in the first sentence in different words.",
-    "It describes how scientists study animals that are active at night.",
-    "It argues that deserts are more dangerous at night than during the day.",
-    "It corrects the assumption in the first sentence by giving specific examples."
+    "It gives a second example of an accidental discovery.",
+    "It questions whether Fleming deserves credit for discovering penicillin.",
+    "It explains how mold kills bacteria in a culture dish.",
+    "It draws a general lesson from the episode described in the first two sentences."
    ],
    "answer": 3,
    "hints": [
-    "\"In fact\" usually signals that what follows will contradict what came before.",
-    "What do the rodents, owls, foxes and cactus flowers have in common?"
+    "The first two sentences tell one story. Is the last sentence part of that story?",
+    "Does the last sentence mention Fleming, mold or penicillin, or does it speak more generally?"
    ],
-   "explanation": "The first sentence states a common assumption (deserts are lifeless at night). The second begins \"In fact\" and lists examples of night-time activity, showing the assumption is wrong.",
+   "explanation": "The first two sentences describe one event: Fleming noticing, and then investigating, an accident in his laboratory. The last sentence steps back from that event and states a general point about chance in science. Its function is to draw a lesson from the example.",
    "whyWrong": [
-    "The second sentence contradicts the first; it does not restate it.",
-    "The text describes the animals themselves, not how scientists study them.",
-    "The text is about how busy the desert is at night, not how dangerous.",
+    "The last sentence gives no second example. It makes a general statement.",
+    "Nothing in the sentence doubts Fleming. It credits being prepared to notice.",
+    "The text never explains how the mold works.",
     null
    ]
   },
@@ -656,7 +666,7 @@
    "skillId": "rw-form",
    "difficulty": 2,
    "type": "mcq",
-   "passage": "Each of the paintings in the two galleries ______ restored by a team of specialists last year.",
+   "passage": "Each of the paintings in the two galleries ______ restored by a team of specialists last year, a project that took nearly eight months to finish.",
    "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
    "choices": [
     "were",
@@ -682,7 +692,7 @@
    "skillId": "rw-form",
    "difficulty": 3,
    "type": "mcq",
-   "passage": "By the time the rescue team arrived, the hikers ______ a shelter out of branches and were waiting calmly.",
+   "passage": "By the time the rescue team arrived, the hikers ______ a shelter out of branches and were waiting calmly. Bright clothing spread across the rocks made the group easy to spot from the air.",
    "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
    "choices": [
     "build",
@@ -693,7 +703,7 @@
    "answer": 2,
    "hints": [
     "Which happened first: the team arriving, or the shelter being built?",
-    "An action completed before another past action takes the past perfect (\"had\" + past participle)."
+    "Which tense shows an action already finished before another past action?"
    ],
    "explanation": "The shelter was finished before the rescue team \"arrived\" (past). An action completed before another past action uses the past perfect: \"had built\".",
    "whyWrong": [
@@ -708,31 +718,31 @@
    "skillId": "rw-transitions",
    "difficulty": 2,
    "type": "mcq",
-   "passage": "The first prototype of the bridge model collapsed under a light load. ______ the students redesigned the supports and tested it again.",
+   "passage": "Glaciers grind the rock beneath them into a fine powder as they move. ______ the lakes fed by glacial meltwater often look milky or turquoise, because the suspended powder scatters sunlight.",
    "prompt": "Which choice completes the text with the most logical transition?",
    "choices": [
     "For example,",
-    "Similarly,",
-    "In response,",
+    "Nevertheless,",
+    "As a result,",
     "In other words,"
    ],
    "answer": 2,
    "hints": [
-    "How is the second sentence related to the first? Is it an example, a repeat, or a reaction?",
-    "The students acted because of the collapse."
+    "How is the second sentence related to the first: an example, a contrast, a result or a restatement?",
+    "The powder in the first sentence explains the color in the second."
    ],
-   "explanation": "The redesign is what the students did because the prototype collapsed. \"In response\" correctly shows that the second action reacts to the first event.",
+   "explanation": "The first sentence gives a cause (glaciers grind rock into fine powder) and the second gives its effect (meltwater lakes look milky or turquoise). \"As a result\" signals that cause-and-effect relationship.",
    "whyWrong": [
-    "The redesign is not an example of the collapse.",
-    "The two sentences describe a failure and a reaction, not two similar things.",
+    "The color of the lakes is an effect of the grinding, not an example of it.",
+    "\"Nevertheless\" signals a contrast, but the second sentence follows from the first.",
     null,
-    "The second sentence adds a new action; it does not restate the first."
+    "The second sentence adds new information. It does not restate the first."
    ]
   },
   {
    "id": "p2611-tr-2",
    "skillId": "rw-transitions",
-   "difficulty": 4,
+   "difficulty": 2,
    "type": "mcq",
    "passage": "Solar panels produce the most electricity at midday. Household demand, ______ peaks in the early evening, when people return home and the sun is setting.",
    "prompt": "Which choice completes the text with the most logical transition?",
@@ -758,9 +768,9 @@
   {
    "id": "p2611-ev-1",
    "skillId": "rw-evidence",
-   "difficulty": 3,
+   "difficulty": 2,
    "type": "mcq",
-   "passage": "A student claims that the school's new, later start time has improved attendance.",
+   "passage": "A student claims that the school's new, later start time has improved attendance. Before the change, classes began at 7:30 a.m.; they now begin at 8:45 a.m.",
    "prompt": "Which finding, if true, would most directly support the student's claim?",
    "choices": [
     "In a survey, most students said they felt more rested after the start time changed.",
@@ -810,27 +820,27 @@
   {
    "id": "p2611-inf-1",
    "skillId": "rw-inferences",
-   "difficulty": 3,
+   "difficulty": 2,
    "type": "mcq",
-   "passage": "Archaeologists excavating a village site found large numbers of fish bones in the oldest layers of soil but almost none in the more recent layers, where bones of sheep and goats were common instead. The nearby river, however, has flowed past the site throughout its history. This suggests that ______",
+   "passage": "Some desert plants open the pores in their leaves only at night, taking in carbon dioxide and storing it until daylight, when they use it to make sugars. Plants lose water through these pores, and they lose it fastest in the heat of the day. This suggests that ______",
    "prompt": "Which choice most logically completes the text?",
    "choices": [
-    "the river dried up, forcing the villagers to move away.",
-    "the villagers' diet shifted from fishing toward herding even though fish remained available.",
-    "sheep and goats were introduced to the region by fishing communities.",
-    "the villagers ate more fish in recent times than in earlier times."
+    "these plants cannot make sugars during the day.",
+    "opening their pores only at night helps these plants lose less water.",
+    "desert plants take in more carbon dioxide than plants in wetter regions do.",
+    "the pores of these plants stay open throughout the day."
    ],
    "answer": 1,
    "hints": [
-    "What changed between the oldest layers and the recent layers?",
-    "The text stresses that the river was always there. Why does that matter?"
+    "When do these plants open their pores, and when would opening them cost the most water?",
+    "Put the two facts together: pores open at night, and water loss is fastest by day."
    ],
-   "explanation": "Fish bones are common in old layers and rare in recent ones, where sheep and goat bones dominate. Because the river never moved, fish were still available, so the change reflects a shift in how the villagers got food.",
+   "explanation": "The plants open their pores only at night. Pores are where plants lose water, and water is lost fastest in the heat of the day. Keeping the pores closed by day and open at night therefore means losing less water, which matters in a desert.",
    "whyWrong": [
-    "The text says the river has flowed past the site throughout its history.",
+    "The text says the plants use the stored carbon dioxide to make sugars in daylight.",
     null,
-    "Nothing in the text says who introduced sheep and goats.",
-    "The evidence shows the opposite: fish bones are almost absent from recent layers."
+    "The text makes no comparison with plants in wetter regions.",
+    "The text says the pores open only at night."
    ]
   },
   {
@@ -888,7 +898,7 @@
   {
    "id": "p2611-ct-2",
    "skillId": "rw-cross-text",
-   "difficulty": 5,
+   "difficulty": 3,
    "type": "mcq",
    "passage": "Text 1: The decline of honeybee colonies threatens the food supply, because honeybees pollinate a large share of the crops people eat. Protecting honeybees should therefore be the central goal of pollinator conservation.\nText 2: Honeybees are managed livestock, and beekeepers can replace lost colonies. Wild native bees, which pollinate many crops more efficiently per visit, have no such safety net, and several species are in steep decline.",
    "prompt": "Which choice best describes a difference in how the authors of Text 1 and Text 2 view pollinator conservation?",
@@ -940,7 +950,7 @@
   {
    "id": "p2611-syn-2",
    "skillId": "rw-synthesis",
-   "difficulty": 4,
+   "difficulty": 2,
    "type": "mcq",
    "passage": "While researching a topic, a student has taken the following notes:\n• Monarch butterflies in eastern North America migrate to central Mexico each autumn.\n• The journey can be as long as 4,800 kilometers.\n• No single butterfly completes the round trip.\n• The return north takes place over several generations.",
    "prompt": "The student wants to emphasize a surprising feature of the butterflies' round trip. Which choice most effectively uses information from the notes to accomplish this goal?",
@@ -979,39 +989,39 @@
    "answer": 1,
    "hints": [
     "Is the part before the blank a complete sentence? What follows the blank?",
-    "A list that explains a complete sentence is introduced with a colon."
+    "Which mark introduces a list after a complete sentence?"
    ],
    "explanation": "\"The committee considered three sites for the new library\" is a complete sentence, and what follows is a list of those three sites. A colon correctly introduces the list.",
    "whyWrong": [
-    "A comma would make the first site look like part of the main clause and blur the list.",
+    "With a comma, \"the new library\" reads as the first item of the list. A list after a complete sentence is introduced by a colon.",
     null,
-    "A semicolon must be followed by a complete sentence, not a list.",
+    "A semicolon cannot introduce a list. When it joins clauses, it needs an independent clause on each side.",
     "With no punctuation the sentence runs straight into the list."
    ]
   },
   {
    "id": "p2611-pa-2",
    "skillId": "rw-punct-adv",
-   "difficulty": 5,
+   "difficulty": 3,
    "type": "mcq",
-   "passage": "Walking through the old market at dawn, ______",
+   "passage": "The travelers reached the town before sunrise, when the streets were still quiet and most of the stalls had not yet opened. Walking through the old market at dawn, ______",
    "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
    "choices": [
     "the smell of fresh bread greeted the travelers.",
     "fresh bread could be smelled by the travelers.",
-    "there was a smell of fresh bread that greeted the travelers.",
+    "the travelers' attention was caught by the smell of fresh bread.",
     "the travelers were greeted by the smell of fresh bread."
    ],
    "answer": 3,
    "hints": [
     "Who was walking through the market?",
-    "The word right after the comma must be the one doing the walking."
+    "The subject of the main clause must be the ones doing the walking. A possessive such as \"the travelers'\" is not the subject."
    ],
-   "explanation": "The opening phrase \"Walking through the old market at dawn\" must describe the noun that follows the comma. The travelers were walking, so \"the travelers\" must come first.",
+   "explanation": "The opening phrase \"Walking through the old market at dawn\" must describe the subject of the main clause. The travelers were walking, so \"the travelers\" must be the subject.",
    "whyWrong": [
     "This says the smell was walking through the market. That is a dangling modifier.",
     "This says the bread was walking through the market.",
-    "\"There\" cannot be what was walking; the modifier has nothing to describe.",
+    "The subject here is \"attention\", not \"the travelers\". The travelers' attention was not walking through the market.",
     null
    ]
   }

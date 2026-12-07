@@ -112,7 +112,7 @@ The student types a number. Grid-ins are for Math skills only.
 | --- | --- | --- |
 | `id` | Yes | Unique across the whole bank, built-in questions and all packs together. Lowercase letters, digits and hyphens, 2 to 64 characters, starting with a letter or digit. |
 | `skillId` | Yes | The id of an existing skill, from the table in section 1. |
-| `difficulty` | Yes | A whole number from 1 (easiest) to 5. Students see it as *Level*. |
+| `difficulty` | Yes | A whole number from 1 (easiest) to 5, on the real exam's scale. Students see it as *Level*. See rule 5 below. |
 | `type` | Yes | `"mcq"` or `"spr"`. |
 | `prompt` | Yes | The question itself. Up to 4,000 characters. |
 | `passage` | No | Text shown beside the prompt, used by most Reading & Writing questions. Up to 4,000 characters. Line breaks are kept. |
@@ -159,11 +159,12 @@ The first group is checked automatically; a question that breaks one fails the t
 2. **Make each wrong choice a real mistake.** A good distractor is what a student gets from a specific error. Then `whyWrong` can name that error, which is the most useful feedback the app gives.
 3. **Hints should teach, not tell.** The first hint points at where to look. The last can show the first step. No hint should state the answer.
 4. **Explanations show the steps and check the result.** Where it fits, end by substituting the answer back.
-5. **Set difficulty honestly.** The engine relies on it to pick questions and to move a student's rating. As a guide: 1 is a single direct step; 3 is a typical SAT question; 5 is the hardest kind found in the harder second module.
-6. **Keep to the skill.** A question should mainly test the skill it is filed under, because its result changes that skill's mastery.
-7. **List the short decimal forms of a grid-in answer that does not end.** A typed answer is accepted when it is within 0.0001 of any answer you list. Exact forms therefore need only one entry: with `"1/8"` listed, `.125` and `0.125` are accepted too. A repeating decimal is different, because a student may shorten it to fit five characters. With only `"2/3"` listed, `.6667` is accepted but `0.667` is not. List those forms yourself: `["2/3", "0.666", "0.667"]`.
-8. **Use the proper characters**: `−` for minus in displayed text, `×` for multiplication, and superscripts such as `x²`. In a grid-in `answer`, use the plain hyphen `-`; that is what students type.
-9. **Keep it suitable for 13- to 18-year-olds** and free of anything that identifies a real private person.
+5. **Set difficulty honestly, on the real exam's scale.** The engine relies on it to pick questions, to move a student's rating, and to decide how high a score the app is allowed to show. As a guide: 1 is a single direct step; 2 is one idea with a small twist; 3 is a typical SAT question; 4 is a hard question that combines two ideas or hides its structure; 5 is the hardest kind found in the harder second module. A clean textbook exercise is at most a 3, however advanced its topic. When in doubt, label lower: a review on 2026-12-01 found 39 questions labelled two or more levels too high, and after correction the bank holds no level-5 questions and eleven at level 4.
+6. **Reading and Writing questions follow the real test's format.** One passage of **25 to 150 words** per question. At most one blank. For a conventions question, each choice is the words on either side of the blank with its punctuation, such as `early; he`, never a bare mark or "(no punctuation)". Wrong choices must be real words and tempting for a reason. A test checks the length, the single blank and the choices.
+7. **Keep to the skill.** A question should mainly test the skill it is filed under, because its result changes that skill's mastery.
+8. **List the short decimal forms of a grid-in answer that does not end.** A typed answer is accepted when it is within 0.0001 of any answer you list. Exact forms therefore need only one entry: with `"1/8"` listed, `.125` and `0.125` are accepted too. A repeating decimal is different, because a student may shorten it to fit five characters. With only `"2/3"` listed, `.6667` is accepted but `0.667` is not. List those forms yourself: `["2/3", "0.666", "0.667"]`.
+9. **Use the proper characters**: `−` for minus in displayed text, `×` for multiplication, and superscripts such as `x²`. In a grid-in `answer`, use the plain hyphen `-`; that is what students type.
+10. **Keep it suitable for 13- to 18-year-olds** and free of anything that identifies a real private person.
 
 ## 5. Publishing a content pack
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { QUESTIONS } from '../../content';
 import { arrangeAll, buildModule } from '../../core/adaptive';
 import { recordTest } from '../../core/session';
-import { ROUTING_THRESHOLD, scaleAdaptiveTest } from '../../core/scoring';
+import { ROUTING_THRESHOLD, scaleAdaptiveTest, sectionCeiling } from '../../core/scoring';
 import type { Question } from '../../core/types';
 import { QuestionPlayer, type PlayerResult } from '../components/QuestionPlayer';
 import { useApp } from '../store';
@@ -59,7 +59,7 @@ export function Mock({ section }: { section: 'rw' | 'math' }) {
       onFinish={(res) => {
         const c1 = m1Res.filter((r) => r.correct).length;
         const c2 = res.filter((r) => r.correct).length;
-        const sc = scaleAdaptiveTest(c1, m1Res.length, c2, res.length, route);
+        const sc = scaleAdaptiveTest(c1, m1Res.length, c2, res.length, route, sectionCeiling(section, QUESTIONS));
         setScaled(sc); setAll([...m1Res, ...res]);
         update((s) => recordTest(s, { kind: section === 'rw' ? 'mock-rw' : 'mock-math', correct: c1 + c2, total: m1Res.length + res.length, scaled: sc, route }));
         setPhase('done');
@@ -68,8 +68,8 @@ export function Mock({ section }: { section: 'rw' | 'math' }) {
 
   return (
     <Results title={`${name} mini-test results`} results={all} onDone={() => go({ name: 'tests' })}
-      headline={<div><h2>Estimated section score: {scaled}</h2>
-        <p>You were routed to the <b>{route}</b> Module 2. {route === 'harder' ? 'Excellent! The harder module is required for 700+ section scores.' : 'To reach the harder module, aim for 60%+ on Module 1. Focus on the skills you missed below.'}</p>
-        <p className="muted small">This is a short practice estimate. Full-length official practice tests give the most accurate prediction.</p></div>} />
+      headline={<div><h2>Practice score: {scaled}{scaled >= sectionCeiling(section, QUESTIONS) ? '+' : ''}</h2>
+        <p>You were routed to the <b>{route}</b> Module 2. {route === 'harder' ? 'Well done. On the real test, the harder second module is the only route to the top scores.' : 'To reach the harder module, aim for 60%+ on Module 1. Focus on the skills you missed below.'}</p>
+        <p className="muted small">This is a short practice score, not a prediction. This course's questions can measure up to about {sectionCeiling(section, QUESTIONS)} in this section. A full-length official practice test, free in the College Board's Bluebook app, gives the most accurate picture.</p></div>} />
   );
 }

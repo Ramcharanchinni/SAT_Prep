@@ -3,6 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { DOMAINS, QUESTIONS, SKILLS, STAGES, skillById } from '../src/content';
 import { isSprCorrect, validateSpr } from '../src/core/guardrails';
 
+
+/** What the real test's Reading and Writing questions look like. Checked for every question the app ships. */
+function formatProblems(q: { id: string; skillId: string; passage?: string; choices?: string[] }): string[] {
+  if (!q.skillId.startsWith('rw-')) return [];
+  const problems: string[] = [];
+  const words = (q.passage ?? '').trim().split(/\s+/).filter(Boolean).length;
+  if (words < 25 || words > 150) problems.push(`${q.id}: the passage has ${words} words; the real test uses 25 to 150`);
+  if (((q.passage ?? '').match(/_{3,}/g) ?? []).length > 1) problems.push(`${q.id}: more than one blank`);
+  // A choice is the words around the blank, never a bare punctuation mark or a label such as "(no punctuation)".
+  for (const c of q.choices ?? []) if (!/[\p{L}\p{N}]/u.test(c) || /no punctuation/i.test(c)) problems.push(`${q.id}: the choice "${c}" has no words`);
+  return problems;
+}
+
 describe('content integrity', () => {
   it('has unique question ids', () => {
     expect(new Set(QUESTIONS.map((q) => q.id)).size).toBe(QUESTIONS.length);
@@ -35,6 +48,9 @@ describe('content integrity', () => {
       }
       expect(['math'].includes(q.skillId.startsWith('m-') ? 'math' : 'rw'), `${q.id} grid-ins are math only`).toBe(true);
     }
+  });
+  it('Reading and Writing questions use the real test\'s format: a 25 to 150 word passage, one blank, choices made of words', () => {
+    expect(QUESTIONS.flatMap(formatProblems)).toEqual([]);
   });
   it('every skill has a full lesson and at least 3 questions', () => {
     for (const s of SKILLS) {

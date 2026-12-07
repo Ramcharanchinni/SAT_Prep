@@ -1,5 +1,5 @@
 {
-  "version": "937c6bc01446",
+  "version": "2ddf8ae7a922",
   "packs": [
     {
       "id": "2026-11",
@@ -7,7 +7,7 @@
       "title": "November 2026",
       "released": "2026-11-28",
       "count": 42,
-      "sha": "708dddd0690d032d"
+      "sha": "b22fd5876415c0a3"
     }
   ]
 }

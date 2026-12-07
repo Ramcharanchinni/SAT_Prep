@@ -10,7 +10,7 @@ const NICK = /^[\p{L}\p{N} _.-]{2,20}$/u;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const PHONE = /(\d[\s-]?){7,}/;
 const TEST_KINDS = new Set(['diagnostic', 'checkpoint', 'mock-rw', 'mock-math']);
-const MAX = { skills: 200, tests: 2000, days: 1500, attempts: 2000, review: 5000 };
+const MAX = { skills: 200, tests: 2000, days: 1500, attempts: 2000, review: 5000, firstTries: 5000 };
 
 export const isStudentId = (v) => typeof v === 'string' && UUID.test(v);
 export const isToken = (v) => typeof v === 'string' && TOKEN.test(v);
@@ -97,6 +97,8 @@ export function toRecord(id, tokenHash, body, now = new Date()) {
   const attempts = Array.isArray(state.attempts) ? state.attempts : fail('state.attempts must be a list.');
   if (attempts.length > MAX.attempts) fail('Too many attempts.');
   if (Array.isArray(state.review) && state.review.length > MAX.review) fail('Review queue is too long.');
+  // The app's record of each question's first answer. It is stored as sent; only its size is bounded here.
+  if (state.firstTries !== undefined && Object.keys(obj(state.firstTries, 'state.firstTries')).length > MAX.firstTries) fail('First-try record is too long.');
   let lastActive = null;
   for (const a of attempts) {
     const at = isoOrNull(a?.at);

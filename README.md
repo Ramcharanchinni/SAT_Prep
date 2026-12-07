@@ -23,7 +23,7 @@ This repository also holds **Classic SAT Prep** ([classic/](classic/)), a separa
 | Subject courses | The same skills grouped by subject, with the student's highest-value subjects ranked first. |
 | Tests | A 12-question placement check, a 10-question checkpoint at the end of each stage (80% to pass), and timed two-module mini-tests that route to a harder or easier second module like the real exam. |
 | Review | Missed questions come back after 1, 3, 7 and 14 days until the student gets them right. |
-| Progress | An estimated score on an altimeter dial, mastery per skill, streaks, 16 badges drawn as stitched patches and a 14-day study chart. |
+| Progress | An estimated score on an altimeter dial, mastery per skill, streaks, 16 badges drawn as stitched patches and a 14-day study chart. The estimate counts only a student's first try at each question and stops at what the course's questions can measure (1260 at present). |
 | Motivation | Three daily quests, a trail rank that grows with every question tried, an in-a-row streak during practice, and keyboard shortcuts for answering. |
 | New questions | Extra questions arrive as *content packs*: JSON files the app downloads by itself, so the question bank grows without a new release. |
 | Look | The app is drawn as a trail map: a mountain panorama on Home, the course as a route of camps and waypoints, buttons like painted signs. Twelve colour themes, nine light and three dark, repaint all of it, and every one is tested for readable contrast. |

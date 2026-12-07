@@ -52,13 +52,13 @@ export function Course() {
                       const d = domainById.get(sk.domainId)!;
                       return (
                         <li key={sk.id} className={`waypoint ${d.section}`}>
-                          <Ring value={mastery(st)} done={isMastered(st)} />
+                          <Ring value={mastery(st, sk.topLevel)} done={isMastered(st, sk.topLevel)} />
                           <div className="waypoint-main">
                             <b>{sk.name}</b>
-                            <span className="small muted">{d.section === 'math' ? 'Math' : 'R&W'} · {d.name} · {Math.round(mastery(st) * 100)}% mastery · {st?.attempts ?? 0} answered</span>
+                            <span className="small muted">{d.section === 'math' ? 'Math' : 'R&W'} · {d.name} · {Math.round(mastery(st, sk.topLevel) * 100)}% mastery · {st?.attempts ?? 0} answered</span>
                             {!ready && <span className="small warn-text">Tip: practice {sk.prerequisites.map((p) => SKILLS.find((x) => x.id === p)?.name).join(', ')} first.</span>}
                           </div>
-                          {isMastered(st) && <Pill tone="good">Mastered</Pill>}
+                          {isMastered(st, sk.topLevel) && <Pill tone="good">Mastered</Pill>}
                           <div className="waypoint-actions">
                             <button className="secondary" onClick={() => go({ name: 'lesson', skillId: sk.id })}><Icon name="book" size={18} /> Learn</button>
                             <button className="primary" onClick={() => go({ name: 'session', kind: 'practice', skillId: sk.id })}><Icon name="pencil" size={18} /> Practice</button>

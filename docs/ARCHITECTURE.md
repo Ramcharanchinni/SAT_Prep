@@ -105,7 +105,7 @@ The core touches the browser in exactly one way: [storage.ts](../app/src/core/st
 | [mastery.ts](../app/src/core/mastery.ts) | The rating model that turns answers into a mastery level per skill. |
 | [adaptive.ts](../app/src/core/adaptive.ts) | Chooses questions for practice, checkpoints, the placement check and mini-test modules. Also re-orders answer choices. |
 | [courses.ts](../app/src/core/courses.ts) | Groups skills into subject courses, ranks the most valuable subjects and builds mixed practice. |
-| [scoring.ts](../app/src/core/scoring.ts) | Estimated section scores and mini-test scaled scores. |
+| [scoring.ts](../app/src/core/scoring.ts) | Estimated section scores from first tries, the ceiling the bank can vouch for, and mini-test scaled scores. |
 | [review.ts](../app/src/core/review.ts) | The spaced-review queue for missed questions. |
 | [recommender.ts](../app/src/core/recommender.ts) | Ranks which skills to work on next. |
 | [today.ts](../app/src/core/today.ts) | Picks the single next step for the Home screen, and the grade pacing note. |
@@ -135,6 +135,7 @@ All of a student's data is one object, `AppState`, defined in [types.ts](../app/
 | `tests` | Results of placement checks, checkpoints and mini-tests. |
 | `studyLog` | Minutes studied per day, keyed `yyyy-mm-dd` in the device's local time. |
 | `lessonsDone` | Ids of skills whose lesson was read to the end. |
+| `firstTries` | For each question, the credit earned the first time it was answered. The score estimate is built from this alone. |
 | `settings` | Break interval, late-night reminder, tour seen, large text, theme, and whether sharing is on. |
 
 Badges, streaks, daily quests, trail rank, mastery percentages, score estimates and recommendations are **not** stored. They are recomputed from `AppState` whenever they are shown, so they can never disagree with it.
@@ -625,6 +626,8 @@ These are behaviours worth knowing about before relying on the system. Items 1 t
 10. **Limits are counted in memory.** Restarting the server resets the request and guessing limits.
 11. **The server cannot enforce HTTPS.** It warns when login is on without a declared proxy, but it is the host's job to refuse plain HTTP.
 12. **One copy only.** The database is a file used by one process, so the server must not be scaled out.
+13. **The score estimate is not calibrated, and it stops at 1260.** It is built from first tries and capped at what the question bank can vouch for, but it has never been compared with real test results, and the difficulty labels behind it are a reviewer's judgement. See [LEARNING-ENGINE.md](LEARNING-ENGINE.md#6-estimated-score).
+14. **The course does not yet reach the top of the exam.** A content review on 2026-12-01 confirmed every answer key but found no question as hard as the hardest on the real test, no passage longer than 68 words, no graphs or figures, and several topics missing. The stage names and target ranges describe the intended course, not what the current questions can deliver.
 
 Problems found in the first review of this code and since fixed: sharing needing HTTPS, per-proxy rate limits, mini-test modules drawn from a single difficulty level, offline students staying on an old version until a cache was renamed by hand, review counts that included questions not yet loaded, a score estimate shown on Progress before there was enough evidence, a confidence label taken from one section only, a dashboard list cut off at 1,000 students, a teacher limit that counted correct requests, and a race that could show a content pack as holding no questions.
 

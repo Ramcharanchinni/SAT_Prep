@@ -455,6 +455,16 @@ test('the backup command writes a complete copy of the database, including chang
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('the first-try record is kept with the saved state, and an oversized one is refused', async () => {
+  const id = randomUUID(), token = newToken();
+  const ok = await call(`/api/students/${id}`, { method: 'PUT', token, body: { state: state({ firstTries: { 'q-lin-1': 1, 'q-lin-2': 0 } }), summary } });
+  assert.equal(ok.status, 201);
+  assert.deepEqual((await (await call(`/api/students/${id}`, { token })).json()).state.firstTries, { 'q-lin-1': 1, 'q-lin-2': 0 });
+  const huge = Object.fromEntries(Array.from({ length: 5001 }, (_, i) => [`q-${i}`, 1]));
+  assert.equal((await call(`/api/students/${id}`, { method: 'PUT', token, body: { state: state({ firstTries: huge }), summary } })).status, 422);
+  assert.equal((await call(`/api/students/${id}`, { method: 'PUT', token, body: { state: state({ firstTries: [1, 2] }), summary } })).status, 422);
+});
+
 test('validation helpers', () => {
   assert.equal(cleanNickname('  Math   Fox '), 'Math Fox');
   assert.throws(() => cleanNickname('<script>'), ValidationError);

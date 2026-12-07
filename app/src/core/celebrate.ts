@@ -17,7 +17,7 @@ export function celebrations(before: AppState, after: AppState, skills: Skill[],
     out.push({ id: `rank-${rank.level}`, icon: 'compass', title: `New rank: ${rank.name}`, detail: 'Every question you try moves you up the trail.', big: true });
   }
   for (const s of skills) {
-    if (isMastered(after.skills[s.id]) && !isMastered(before.skills[s.id])) {
+    if (isMastered(after.skills[s.id], s.topLevel) && !isMastered(before.skills[s.id], s.topLevel)) {
       out.push({ id: `mastered-${s.id}`, icon: 'star', title: 'Skill mastered!', detail: s.name, big: true });
     }
   }

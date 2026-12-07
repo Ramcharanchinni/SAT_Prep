@@ -1,5 +1,5 @@
 // What the app sends to the optional class server. Pure functions only; the network calls live in ui/sync.ts.
-import type { AppState, Domain, Skill } from './types';
+import type { AppState, Question, Skill } from './types';
 import { badges, masteredCount } from './badges';
 import { dueReviews } from './review';
 import { estimateTotal } from './scoring';
@@ -12,8 +12,8 @@ export interface SyncSummary {
   skillNames: Record<string, string>;
 }
 
-export function buildSummary(state: AppState, domains: Domain[], skills: Skill[], now = new Date()): SyncSummary {
-  const est = estimateTotal(state, domains, skills);
+export function buildSummary(state: AppState, skills: Skill[], questions: Question[], now = new Date()): SyncSummary {
+  const est = estimateTotal(state, questions);
   const skillNames: Record<string, string> = {};
   for (const s of skills) if (state.skills[s.id]) skillNames[s.id] = s.name;
   return {

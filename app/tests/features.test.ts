@@ -279,14 +279,14 @@ describe('class-server sync (pure parts)', () => {
   const identity = { id: '3f2a9c1e-5b7d-4e8a-9c21-7d4e5f6a8b90', token: 'ab'.repeat(32) };
   it('summary reports estimates, counts and names only for practised skills', () => {
     const s = recordAnswer(withProfile(), { question: q1, correct: true, hintsUsed: 0, seconds: 20 }, NOW);
-    const sum = buildSummary(s, DOMAINS, SKILLS, NOW);
+    const sum = buildSummary(s, SKILLS, QUESTIONS, NOW);
     expect(sum.estTotal).toBe(sum.estRw + sum.estMath);
     expect(sum.streakDays).toBe(1);
     expect(sum.badgesEarned).toBe(1);
     expect(sum.skillNames).toEqual({ 'm-lin-eq': 'Linear Equations in One Variable' });
   });
   it('the summary never carries profile details', () => {
-    const text = JSON.stringify(buildSummary(withProfile(), DOMAINS, SKILLS, NOW));
+    const text = JSON.stringify(buildSummary(withProfile(), SKILLS, QUESTIONS, NOW));
     expect(text).not.toContain('MathFox');
   });
   it('sync codes round-trip and reject anything malformed', () => {

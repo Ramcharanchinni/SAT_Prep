@@ -198,7 +198,9 @@ A student's status is worked out from when they were last active:
 | Slowing down | Last active between 3 and 7 days ago. |
 | Inactive | Not active for more than 7 days. |
 
-An estimated score is shown only once a student has answered 10 questions.
+An estimated score is shown only once a student has answered 10 questions. It is built from each question's first answer only and stops at what the course's questions can measure, 1260 at present, so a student at that figure may really be higher.
+
+Mastery percentages in the dashboard are on the full scale for every skill. The app measures each skill against its own hardest questions, so a skill a student has mastered there can read as about 60% here.
 
 *Delete this student* removes everything the server holds for that student, including their account if they have one. It does not touch the student's own device. Without login, if they still have sharing on, their next change uploads their progress again. With login, their device asks them to sign in, and the username is free for anyone to register.
 
@@ -288,7 +290,7 @@ npm start
 | Tests shown per student | The 200 most recent | |
 | Study days returned per student | The 60 most recent; the dashboard shows 14 | |
 
-Limits on what one student may upload: 200 skills, 2,000 tests, 1,500 study days, 2,000 answers and 5,000 review items. An upload beyond any of these is refused with 422.
+Limits on what one student may upload: 200 skills, 2,000 tests, 1,500 study days, 2,000 answers, 5,000 review items and 5,000 first-try records. An upload beyond any of these is refused with 422.
 
 The request limits are counted in memory, so they start again when the server restarts.
 

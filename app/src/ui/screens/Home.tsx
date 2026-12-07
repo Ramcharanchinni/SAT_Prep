@@ -1,4 +1,4 @@
-import { DOMAINS, hasQuestion, SKILLS, STAGES } from '../../content';
+import { DOMAINS, hasQuestion, QUESTIONS, SKILLS, STAGES } from '../../content';
 import { isLateNight, overDailyGoal } from '../../core/guardrails';
 import { isMastered, mastery } from '../../core/mastery';
 import { dailyQuests, weekStrip } from '../../core/quests';
@@ -28,7 +28,7 @@ export function Home() {
     else if (plan.kind === 'practice') go({ name: 'session', kind: 'practice', skillId: plan.skill.id });
     else go({ name: 'tests' });
   };
-  const est = estimateTotal(state, DOMAINS, SKILLS);
+  const est = estimateTotal(state, QUESTIONS);
   const ready = estimateReady(state);
   const recs = recommend(state, SKILLS, DOMAINS);
   const due = dueReviews(state.review, now, hasQuestion).length;
@@ -105,12 +105,15 @@ export function Home() {
 
         <Card className="dial-card">
           <h2><Icon name="chart" /> Estimated score</h2>
-          <Altimeter value={est.total} goal={p.targetScore} stages={STAGES} ready={ready} />
+          <Altimeter value={est.total} goal={p.targetScore} stages={STAGES} ready={ready} ceiling={est.ceiling} />
           {ready ? (
             <>
-              <div className="big-score">{est.total}</div>
-              <div className="row gap wrap dial-pills"><Pill tone="rw">R&W {est.rw.score}</Pill><Pill tone="math">Math {est.math.score}</Pill></div>
-              <div className="small muted">{gap > 0 ? `${gap} points to your ${p.targetScore} goal` : 'At or above your goal!'} · confidence: {est.confidence}</div>
+              <div className="big-score">{est.total}{est.atCeiling ? '+' : ''}</div>
+              <div className="row gap wrap dial-pills"><Pill tone="rw">R&W {est.rw.score}{est.rw.atCeiling ? '+' : ''}</Pill><Pill tone="math">Math {est.math.score}{est.math.atCeiling ? '+' : ''}</Pill></div>
+              {est.atCeiling
+                ? <div className="small muted">You have reached the top of what this course can measure. Take a full-length official practice test to see your real level.</div>
+                : <div className="small muted">{gap > 0 ? `${gap} points to your ${p.targetScore} goal` : 'At or above your goal!'} · confidence: {est.confidence}</div>}
+              <div className="small muted">Counts your first try at each question only. This course can measure up to about {est.ceiling}.</div>
             </>
           ) : (
             <>
@@ -129,7 +132,7 @@ export function Home() {
               const st = state.skills[r.skill.id];
               return (
                 <li key={r.skill.id} className={`waypoint ${r.domain.section}`}>
-                  <Ring value={mastery(st)} done={isMastered(st)} />
+                  <Ring value={mastery(st, r.skill.topLevel)} done={isMastered(st, r.skill.topLevel)} />
                   <div className="waypoint-main">
                     <b>{r.skill.name}</b>
                     <span className="small muted">{r.domain.name} · {r.reason}</span>
