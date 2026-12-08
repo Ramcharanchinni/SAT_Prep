@@ -1,0 +1,6 @@
+# Caddy serves the site over HTTPS and passes every request to the app.
+# It sets X-Forwarded-For and X-Forwarded-Host, which the app reads because SAT_TRUST_PROXY is 1.
+{$SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy app:8787
+}

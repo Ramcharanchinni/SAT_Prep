@@ -1,15 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { DOMAINS, QUESTIONS, SKILLS } from '../src/content';
-import { buildCheckpoint, buildDiagnostic, buildModule, placementFromDiagnostic } from '../src/core/adaptive';
+import { buildCheckpoint, buildDiagnostic, buildModule, MODULE_MIX, placementFromDiagnostic } from '../src/core/adaptive';
 import { checkpointPassed, isRapidGuessing, isSprCorrect, sanitizeNickname, validateDailyMinutes, validateSpr, canRevealSolution, isLateNight } from '../src/core/guardrails';
-import { INITIAL_RATING, isMastered, mastery, targetDifficulty, updateSkill } from '../src/core/mastery';
+import { INITIAL_RATING, isMastered, mastery, masteryBar, targetDifficulty, updateSkill } from '../src/core/mastery';
 import { recommend } from '../src/core/recommender';
 import { dueReviews, scheduleReview } from '../src/core/review';
-import { estimateTotal, scaleAdaptiveTest } from '../src/core/scoring';
+import { abilityFrom, estimateReady, estimateSection, estimateTotal, MIN_ANSWERS_FOR_ESTIMATE, scaleAdaptiveTest, sectionCeiling, testedCeiling } from '../src/core/scoring';
 import { recordAnswer, recordTest } from '../src/core/session';
-import { defaultState, loadState, streakDays } from '../src/core/storage';
+import { defaultState, loadState, migrate, streakDays } from '../src/core/storage';
+import type { Difficulty, Question } from '../src/core/types';
 
 const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+/** A made-up bank with `each` questions at every listed level in both sections, for rules that must not depend on the real bank. */
+function bankOf(levels: Difficulty[], each = 12): Question[] {
+  return (['m-lin-eq', 'rw-words'] as const).flatMap((skillId) => levels.flatMap((difficulty) => Array.from({ length: each }, (_, i): Question => ({
+    id: `fake-${skillId}-${difficulty}-${i}`, skillId, difficulty, type: 'spr', prompt: 'p', answer: ['1'], hints: ['h'], explanation: 'e',
+  }))));
+}
+const ALL_LEVELS: Difficulty[] = [1, 2, 3, 4, 5];
+const answerOnce = (qs: Question[], correct: (q: Question) => boolean, hintsUsed = 0) => qs.reduce((st, q) => recordAnswer(st, { question: q, correct: correct(q), hintsUsed, seconds: 30 }), defaultState());
 
 describe('mastery engine', () => {
   it('correct answers raise rating, wrong answers lower it', () => {
@@ -25,6 +35,23 @@ describe('mastery engine', () => {
   it('mastery needs minimum attempts', () => {
     expect(isMastered({ rating: 1600, attempts: 1, correct: 1 })).toBe(false);
     expect(isMastered({ rating: 1600, attempts: 5, correct: 5 })).toBe(true);
+  });
+  it('the bar for mastering a skill follows the hardest questions the skill has, and 80% always means mastered', () => {
+    // A skill whose questions stop at level 3 cannot ask for more than a little above level 3.
+    expect(masteryBar(3)).toBe(1210);
+    expect(masteryBar(1)).toBe(1210); // and never less than that
+    expect(masteryBar(4)).toBe(1360);
+    expect(masteryBar(5)).toBe(1360);
+    expect(masteryBar()).toBe(1360);
+    const s = { rating: 1210, attempts: 6, correct: 6 };
+    expect(isMastered(s, 3)).toBe(true);
+    expect(isMastered(s, 4)).toBe(false);
+    expect(isMastered(s)).toBe(false);
+    expect(mastery(s, 3)).toBeCloseTo(0.8, 10);
+    expect(mastery({ rating: 1360, attempts: 6, correct: 6 }, 5)).toBeCloseTo(0.8, 10);
+    expect(mastery({ rating: 1209, attempts: 6, correct: 6 }, 3)).toBeLessThan(0.8);
+    // Every skill in the course has questions, so every skill has a bar.
+    expect(SKILLS.every((k) => k.topLevel !== undefined && k.topLevel >= 2)).toBe(true);
   });
   it('target difficulty rises with ability', () => {
     expect(targetDifficulty(undefined)).toBeLessThanOrEqual(2);
@@ -102,6 +129,12 @@ describe('progression & sessions', () => {
     for (let i = 0; i < 4; i++) q = scheduleReview(q, 'a', true, now);
     expect(q.length).toBe(0);
   });
+  it('due reviews can leave out questions that are not in the bank right now', () => {
+    const now = new Date('2026-01-10T10:00:00Z');
+    const queue = [{ questionId: 'here', box: 1, due: '2026-01-09T10:00:00Z' }, { questionId: 'pack-not-loaded', box: 1, due: '2026-01-09T10:00:00Z' }, { questionId: 'later', box: 2, due: '2026-02-01T10:00:00Z' }];
+    expect(dueReviews(queue, now)).toHaveLength(2);
+    expect(dueReviews(queue, now, (id) => id !== 'pack-not-loaded').map((r) => r.questionId)).toEqual(['here']);
+  });
   it('streak counts consecutive days', () => {
     const now = new Date(2026, 4, 10, 12);
     expect(streakDays({ '2026-05-10': 5, '2026-05-09': 10, '2026-05-08': 3, '2026-05-06': 4 }, now)).toBe(3);
@@ -124,10 +157,23 @@ describe('adaptive selection & scoring', () => {
   it('every stage can build a full checkpoint', () => {
     for (const st of [1, 2, 3, 4, 5] as const) expect(buildCheckpoint(st, SKILLS, QUESTIONS, seeded(st)).length, `stage ${st}`).toBeGreaterThanOrEqual(8);
   });
-  it('diagnostic spans both sections and difficulties', () => {
+  it('a checkpoint above the bank\'s hardest level sits at that level instead of coming up short', () => {
+    const upToThree = bankOf([1, 2, 3]);
+    const skills = SKILLS.filter((sk) => sk.id === 'm-lin-eq' || sk.id === 'rw-words');
+    const qs = buildCheckpoint(5, skills, upToThree, seeded(2));
+    expect(qs).toHaveLength(10);
+    expect(qs.every((q) => q.difficulty >= 2)).toBe(true); // within one level of 3, the hardest there is
+  });
+  it('diagnostic spans both sections and every level the bank has, with two questions at level 3', () => {
+    const full = buildDiagnostic(bankOf(ALL_LEVELS), seeded(7));
+    expect(full).toHaveLength(12);
+    expect(new Set(full.map((q) => q.difficulty)).size).toBe(5);
+    // The real bank: one question for each level it holds in each section, and a second at level 3.
     const d = buildDiagnostic(QUESTIONS, seeded(7));
-    expect(d.length).toBe(12);
-    expect(new Set(d.map((q) => q.difficulty)).size).toBe(5);
+    for (const sec of ['m-', 'rw-']) {
+      const levels = new Set(QUESTIONS.filter((q) => q.skillId.startsWith(sec)).map((q) => q.difficulty));
+      expect(d.filter((q) => q.skillId.startsWith(sec)).length, sec).toBe(levels.size + 1);
+    }
   });
   it('placement: strong learner placed higher, capped at stage 3', () => {
     const all = (c: boolean) => [1, 2, 3, 4, 5].map((d) => ({ difficulty: d as 1, correct: c }));
@@ -146,18 +192,148 @@ describe('adaptive selection & scoring', () => {
       expect(easy.length).toBeGreaterThanOrEqual(6);
       expect(avg(hard)).toBeGreaterThan(avg(easy));
       expect(hard.some((q) => ex.has(q.id))).toBe(false);
+      for (const qs of [m1, hard, easy]) expect(qs.map((q) => q.difficulty)).toEqual([...qs.map((q) => q.difficulty)].sort((a, b) => a - b)); // easiest first
     }
+  });
+  it('every module is a real mix of levels, in the shares the mix asks for', () => {
+    const count = (qs: { difficulty: number }[]) => qs.reduce<Record<number, number>>((a, q) => ({ ...a, [q.difficulty]: (a[q.difficulty] ?? 0) + 1 }), {});
+    // A made-up bank with every level, so this checks the rule and not what the real bank happens to hold.
+    const bank = bankOf(ALL_LEVELS);
+    for (const sec of ['rw', 'math'] as const) {
+      for (let seed = 1; seed <= 10; seed++) {
+        const m1 = buildModule(sec, 'm1', bank, new Set(), seeded(seed));
+        const ex = new Set(m1.map((q) => q.id));
+        const hard = buildModule(sec, 'harder', bank, ex, seeded(seed + 50));
+        const easy = buildModule(sec, 'easier', bank, ex, seeded(seed + 50));
+        for (const [kind, qs] of [['m1', m1], ['harder', hard], ['easier', easy]] as const) {
+          expect(qs, `${sec} ${kind}`).toHaveLength(8);
+          expect(count(qs), `${sec} ${kind}`).toEqual(Object.fromEntries(MODULE_MIX[kind]));
+          expect(qs.map((q) => q.difficulty)).toEqual([...qs.map((q) => q.difficulty)].sort((a, b) => a - b)); // easiest first
+        }
+        expect(hard.some((q) => q.difficulty === 5), 'the hardest questions appear on the harder route').toBe(true);
+        expect(easy.some((q) => q.difficulty === 1)).toBe(true);
+      }
+    }
+  });
+  it('a level that runs short is topped up from the others, never left empty', () => {
+    const few = QUESTIONS.filter((q) => q.skillId.startsWith('m-') && q.difficulty !== 5);
+    const hard = buildModule('math', 'harder', few, new Set(), seeded(4));
+    expect(hard).toHaveLength(8);
+    expect(hard.every((q) => q.difficulty === 3 || q.difficulty === 4)).toBe(true);
   });
   it('adaptive scaling: harder route has a higher ceiling', () => {
     expect(scaleAdaptiveTest(8, 8, 8, 8, 'harder')).toBe(800);
     expect(scaleAdaptiveTest(4, 8, 8, 8, 'easier')).toBeLessThanOrEqual(600);
   });
-  it('score estimate starts low and rises with mastery', () => {
-    const base = estimateTotal(defaultState(), DOMAINS, SKILLS).total;
-    const s = defaultState();
-    for (const sk of SKILLS) s.skills[sk.id] = { rating: 1500, attempts: 10, correct: 10 };
-    expect(base).toBeLessThan(800);
-    expect(estimateTotal(s, DOMAINS, SKILLS).total).toBe(1600);
+  it('a mini-test never reports more than the section\'s questions can vouch for', () => {
+    expect(scaleAdaptiveTest(8, 8, 8, 8, 'harder', 630)).toBe(630);
+    expect(scaleAdaptiveTest(8, 8, 8, 8, 'easier', 500)).toBe(500);
+    for (let c1 = 0; c1 <= 8; c1++) for (let c2 = 0; c2 <= 8; c2++) for (const route of ['harder', 'easier'] as const) expect(scaleAdaptiveTest(c1, 8, c2, 8, route, 630)).toBeLessThanOrEqual(630);
+    expect(scaleAdaptiveTest(8, 8, 6, 8, 'harder', 630)).toBeLessThan(630); // and below the ceiling it still tells results apart
+  });
+  it('score estimate starts low, rises with first-try results, and stops at what the bank can measure', () => {
+    const base = estimateTotal(defaultState(), QUESTIONS);
+    expect(base.total).toBeLessThan(800);
+    expect(base.atCeiling).toBe(false);
+    const half = estimateTotal(answerOnce(QUESTIONS, (q) => q.difficulty <= 2), QUESTIONS);
+    const perfect = estimateTotal(answerOnce(QUESTIONS, () => true), QUESTIONS);
+    expect(half.total).toBeGreaterThan(base.total);
+    expect(perfect.total).toBeGreaterThan(half.total);
+    expect(perfect.total).toBe(perfect.ceiling);
+    // A plus sign only where a limit held the number down; at the very top of the scale there is nothing above.
+    expect(perfect.atCeiling).toBe(perfect.ceiling < 1600);
+    expect(perfect.limit).toBe(perfect.ceiling < 1600 ? 'course' : 'none');
+    expect(perfect.ceiling).toBe(sectionCeiling('rw', QUESTIONS) + sectionCeiling('math', QUESTIONS));
+  });
+  it('the bank vouches one level beyond what it covers, and for the whole scale only with a real set of the hardest questions', () => {
+    expect(sectionCeiling('math', bankOf([1, 2, 3]))).toBe(630);
+    expect(sectionCeiling('math', bankOf([1, 2, 3, 4]))).toBe(760);
+    expect(sectionCeiling('math', bankOf(ALL_LEVELS))).toBe(800);
+    expect(sectionCeiling('math', [...bankOf([1, 2, 3, 4]), ...bankOf([5], 5)])).toBe(760); // five are not a real set
+    expect(sectionCeiling('math', [...bankOf([1, 2, 3]), ...bankOf([5], 1)])).toBe(630);    // one stray question lifts nothing
+    // The course's own bank covers level 4 in both sections.
+    expect(sectionCeiling('math', QUESTIONS)).toBeGreaterThanOrEqual(760);
+    expect(sectionCeiling('rw', QUESTIONS)).toBeGreaterThanOrEqual(760);
+  });
+  it('doing well on medium questions cannot, by itself, produce a top score', () => {
+    const bank = bankOf(ALL_LEVELS);
+    const math = (levels: number[], each = 12) => bank.filter((q) => q.skillId === 'm-lin-eq' && levels.includes(q.difficulty)).filter((_, i) => i % 12 < each);
+    // Every question up to level 3 right, and nothing harder tried: held one level beyond what was faced.
+    const medium = estimateSection('math', answerOnce(math([1, 2, 3]), () => true), bank);
+    expect(medium.score).toBe(630);
+    expect(medium.atCeiling).toBe(true);
+    expect(medium.limit).toBe('untested');
+    // Level 4 faced as well: the next step opens, but not the top.
+    const hard = estimateSection('math', answerOnce(math([1, 2, 3, 4]), () => true), bank);
+    expect(hard.score).toBe(760);
+    expect(hard.limit).toBe('untested');
+    // A handful of the hardest questions is still not a real sample.
+    const few = estimateSection('math', answerOnce([...math([1, 2, 3, 4]), ...math([5], 5)], () => true), bank);
+    expect(few.score).toBe(760);
+    // Everything right, including a real sample of the hardest: the top of the scale, with no plus sign.
+    const all = estimateSection('math', answerOnce(math(ALL_LEVELS), () => true), bank);
+    expect(all.score).toBe(800);
+    expect(all.atCeiling).toBe(false);
+    expect(all.limit).toBe('none');
+    // And facing the hardest questions is not enough: they have to be answered right.
+    const missed = estimateSection('math', answerOnce(math(ALL_LEVELS), (q) => q.difficulty < 5), bank);
+    expect(missed.score).toBeLessThan(760);
+    expect(testedCeiling([0, 0, 0, 0, 0, 0])).toBeLessThan(300);
+    expect(testedCeiling([0, 0, 0, 0, 40, 0])).toBe(760);  // any number right at level 4 stops at 760
+    expect(testedCeiling([0, 0, 0, 0, 40, 7])).toBe(760);  // seven right at level 5 is not yet enough
+    expect(testedCeiling([0, 0, 0, 0, 40, 8])).toBe(800);
+  });
+  it('in the course\'s own bank, missing every hardest question keeps a student out of the top range, however many others are right', () => {
+    const math = QUESTIONS.filter((q) => q.skillId.startsWith('m-'));
+    expect(math.filter((q) => q.difficulty === 5).length).toBeGreaterThanOrEqual(8);
+    const est = estimateSection('math', answerOnce(math, (q) => q.difficulty < 5), QUESTIONS);
+    expect(est.score).toBeLessThanOrEqual(760);
+    expect(est.limit).toBe('untested');
+    const all = estimateSection('math', answerOnce(math, () => true), QUESTIONS);
+    expect(all.score).toBe(800);
+    expect(all.atCeiling).toBe(false);
+  });
+  it('repeating a question, however often, never raises the estimate', () => {
+    const some = QUESTIONS.filter((q) => q.skillId.startsWith('m-')).slice(0, 20);
+    let s = answerOnce(some, () => false);
+    const first = estimateSection('math', s, QUESTIONS).score;
+    const ratingBefore = s.skills[some[0].skillId].rating;
+    for (let round = 0; round < 15; round++) for (const q of some) s = recordAnswer(s, { question: q, correct: true, hintsUsed: 0, seconds: 30 });
+    expect(s.skills[some[0].skillId].rating).toBeGreaterThan(ratingBefore); // practice still builds mastery
+    expect(estimateSection('math', s, QUESTIONS).score).toBe(first);       // but the estimate has not moved
+  });
+  it('the estimate does not depend on the order of the answers, and hints earn less than unaided answers', () => {
+    const some = QUESTIONS.filter((q) => q.skillId.startsWith('rw-')).slice(0, 30);
+    const right = (q: Question) => q.id.length % 3 !== 0;
+    const a = estimateSection('rw', answerOnce(some, right), QUESTIONS).score;
+    const b = estimateSection('rw', answerOnce([...some].reverse(), right), QUESTIONS).score;
+    expect(a).toBe(b);
+    const unaided = abilityFrom(some.map(() => ({ rating: 1150, credit: 1 })));
+    const hinted = abilityFrom(some.map(() => ({ rating: 1150, credit: 0.6 })));
+    expect(hinted).toBeLessThan(unaided);
+    expect(abilityFrom([])).toBe(INITIAL_RATING);
+  });
+  it('a save from before first tries were kept gets them from its answer log', () => {
+    const q = QUESTIONS[0];
+    let s = recordAnswer(defaultState(), { question: q, correct: false, hintsUsed: 0, seconds: 30 });
+    s = recordAnswer(s, { question: q, correct: true, hintsUsed: 0, seconds: 30 });
+    expect(s.firstTries).toEqual({ [q.id]: 0 });
+    const old = JSON.parse(JSON.stringify(s));
+    delete old.firstTries;
+    expect(migrate(old).firstTries).toEqual({ [q.id]: 0 });
+    expect(migrate({ ...old, firstTries: { a: 1, b: 'x', c: 7 } }).firstTries).toEqual({ a: 1 }); // anything that is not a credit is dropped
+  });
+  it('the total is only as confident as its weaker section, and waits for enough answers', () => {
+    expect(estimateTotal(defaultState(), QUESTIONS).confidence).toBe('low');
+    const est = estimateTotal(answerOnce(QUESTIONS.filter((q) => q.skillId.startsWith('m-')).slice(0, 60), () => true), QUESTIONS);
+    expect(est.math.confidence).toBe('high');
+    expect(est.rw.confidence).toBe('low');
+    expect(est.confidence).toBe('low');
+    expect(estimateReady(defaultState())).toBe(false);
+    const q = QUESTIONS[0];
+    let answered = defaultState();
+    for (let i = 0; i < MIN_ANSWERS_FOR_ESTIMATE; i++) answered = recordAnswer(answered, { question: q, correct: true, hintsUsed: 0, seconds: 20 });
+    expect(estimateReady(answered)).toBe(true);
   });
   it('recommender only suggests unlocked skills and prefers high-weight weak domains', () => {
     const s = defaultState();

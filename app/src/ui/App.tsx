@@ -2,9 +2,12 @@ import { useEffect, type ReactNode } from 'react';
 import { Confetti } from './components/Bits';
 import { Icon } from './components/Icon';
 import { useApp } from './store';
+import { Login } from './screens/Login';
 import { Onboarding } from './screens/Onboarding';
 import { Home } from './screens/Home';
 import { Course } from './screens/Course';
+import { Courses } from './screens/Courses';
+import { Subject } from './screens/Subject';
 import { Lesson } from './screens/Lesson';
 import { Session } from './screens/Session';
 import { PracticeHub } from './screens/PracticeHub';
@@ -16,7 +19,7 @@ import type { Route } from './store';
 
 const TABS: { name: Route['name']; label: string; icon: string; route: Route }[] = [
   { name: 'home', label: 'Home', icon: 'tent', route: { name: 'home' } },
-  { name: 'course', label: 'Course', icon: 'mountain', route: { name: 'course' } },
+  { name: 'courses', label: 'Courses', icon: 'mountain', route: { name: 'courses' } },
   { name: 'practice-hub', label: 'Practice', icon: 'pencil', route: { name: 'practice-hub' } },
   { name: 'tests', label: 'Tests', icon: 'stopwatch', route: { name: 'tests' } },
   { name: 'progress', label: 'Progress', icon: 'chart', route: { name: 'progress' } },
@@ -24,7 +27,10 @@ const TABS: { name: Route['name']; label: string; icon: string; route: Route }[]
 ];
 
 export function App() {
-  const { state, route, routeKey, go } = useApp();
+  const { state, route, routeKey, go, server, account, needsSignIn } = useApp();
+  // On a first visit nothing is known about the server yet. Wait for its answer instead of flashing the wrong screen.
+  if (server === null && !account) return <Shell focus><div className="splash" role="status"><span className="brand-mark"><Icon name="mountain" size={28} /></span><b>SAT Ascend</b><span className="sr-only">Loading</span></div></Shell>;
+  if (needsSignIn) return <Shell focus><Login /></Shell>;
   if (!state.profile) {
     if (route.name === 'session' && route.kind === 'diagnostic') return <Shell focus><Session kind="diagnostic" /></Shell>;
     return <Onboarding />;
@@ -33,21 +39,23 @@ export function App() {
   let view;
   switch (route.name) {
     case 'home': view = <Home />; break;
+    case 'courses': view = <Courses />; break;
+    case 'subject': view = <Subject domainId={route.domainId} />; break;
     case 'course': view = <Course />; break;
     case 'lesson': view = <Lesson skillId={route.skillId} />; break;
     case 'practice-hub': view = <PracticeHub />; break;
-    case 'session': view = <Session key={routeKey} kind={route.kind} skillId={route.skillId} stage={route.stage} />; break;
+    case 'session': view = <Session key={routeKey} kind={route.kind} skillId={route.skillId} stage={route.stage} domainId={route.domainId} />; break;
     case 'tests': view = <Tests />; break;
     case 'mock': view = <Mock key={routeKey} section={route.section} />; break;
     case 'progress': view = <Progress />; break;
     case 'settings': view = <Settings />; break;
   }
-  const active = route.name === 'lesson' ? 'course' : route.name;
+  const active = route.name === 'lesson' || route.name === 'subject' || route.name === 'course' ? 'courses' : route.name;
   return (
     <Shell focus={focus}>
       {!focus && (
         <nav className="nav" aria-label="Main">
-          <div className="brand"><Icon name="mountain" size={26} /> <span>SAT Ascend</span></div>
+          <div className="brand"><span className="brand-mark"><Icon name="mountain" size={22} /></span><span>SAT Ascend</span></div>
           {TABS.map((t) => (
             <button key={t.name} className={`nav-item ${active === t.name ? 'active' : ''}`} onClick={() => go(t.route)} aria-current={active === t.name}>
               <span className="nav-icon"><Icon name={t.icon} size={22} /></span><span className="nav-label">{t.label}</span>

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { QUESTIONS } from '../../content';
-import { buildModule } from '../../core/adaptive';
+import { arrangeAll, buildModule } from '../../core/adaptive';
 import { recordTest } from '../../core/session';
-import { ROUTING_THRESHOLD, scaleAdaptiveTest } from '../../core/scoring';
+import { ROUTING_THRESHOLD, scaleAdaptiveTest, sectionCeiling } from '../../core/scoring';
 import type { Question } from '../../core/types';
 import { QuestionPlayer, type PlayerResult } from '../components/QuestionPlayer';
 import { useApp } from '../store';
@@ -15,7 +15,7 @@ const PER_Q_SECONDS = { rw: 71, math: 95 }; // real test: 32 min / 27 Q and 35 m
 export function Mock({ section }: { section: 'rw' | 'math' }) {
   const { update, go } = useApp();
   const [phase, setPhase] = useState<'intro' | 'm1' | 'm2' | 'done'>('intro');
-  const [m1] = useState<Question[]>(() => buildModule(section, 'm1', QUESTIONS, new Set()));
+  const [m1] = useState<Question[]>(() => arrangeAll(buildModule(section, 'm1', QUESTIONS, new Set())));
   const [m1Res, setM1Res] = useState<PlayerResult[]>([]);
   const [m2, setM2] = useState<Question[]>([]);
   const [route, setRoute] = useState<'easier' | 'harder'>('easier');
@@ -48,7 +48,7 @@ export function Mock({ section }: { section: 'rw' | 'math' }) {
         const rate = res.filter((r) => r.correct).length / res.length;
         const rt = rate >= ROUTING_THRESHOLD ? 'harder' : 'easier';
         setM1Res(res); setRoute(rt);
-        setM2(buildModule(section, rt, QUESTIONS, new Set(m1.map((q) => q.id))));
+        setM2(arrangeAll(buildModule(section, rt, QUESTIONS, new Set(m1.map((q) => q.id)))));
         setPhase('m2');
       }} />;
   }
@@ -59,7 +59,7 @@ export function Mock({ section }: { section: 'rw' | 'math' }) {
       onFinish={(res) => {
         const c1 = m1Res.filter((r) => r.correct).length;
         const c2 = res.filter((r) => r.correct).length;
-        const sc = scaleAdaptiveTest(c1, m1Res.length, c2, res.length, route);
+        const sc = scaleAdaptiveTest(c1, m1Res.length, c2, res.length, route, sectionCeiling(section, QUESTIONS));
         setScaled(sc); setAll([...m1Res, ...res]);
         update((s) => recordTest(s, { kind: section === 'rw' ? 'mock-rw' : 'mock-math', correct: c1 + c2, total: m1Res.length + res.length, scaled: sc, route }));
         setPhase('done');
@@ -68,8 +68,8 @@ export function Mock({ section }: { section: 'rw' | 'math' }) {
 
   return (
     <Results title={`${name} mini-test results`} results={all} onDone={() => go({ name: 'tests' })}
-      headline={<div><h2>Estimated section score: {scaled}</h2>
-        <p>You were routed to the <b>{route}</b> Module 2. {route === 'harder' ? 'Excellent! The harder module is required for 700+ section scores.' : 'To reach the harder module, aim for 60%+ on Module 1. Focus on the skills you missed below.'}</p>
-        <p className="muted small">This is a short practice estimate. Full-length official practice tests give the most accurate prediction.</p></div>} />
+      headline={<div><h2>Practice score: {scaled}{scaled >= sectionCeiling(section, QUESTIONS) ? '+' : ''}</h2>
+        <p>You were routed to the <b>{route}</b> Module 2. {route === 'harder' ? 'Well done. On the real test, the harder second module is the only route to the top scores.' : 'To reach the harder module, aim for 60%+ on Module 1. Focus on the skills you missed below.'}</p>
+        <p className="muted small">This is a short practice score, not a prediction. This course's questions can measure up to about {sectionCeiling(section, QUESTIONS)} in this section. A full-length official practice test, free in the College Board's Bluebook app, gives the most accurate picture.</p></div>} />
   );
 }

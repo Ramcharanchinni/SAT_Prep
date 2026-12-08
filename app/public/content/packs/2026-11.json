@@ -1,0 +1,1029 @@
+{
+ "id": "2026-11",
+ "title": "November 2026",
+ "released": "2026-11-28",
+ "questions": [
+  {
+   "id": "p2611-lin-1",
+   "skillId": "m-lin-eq",
+   "difficulty": 2,
+   "type": "mcq",
+   "prompt": "If 7 − 2(x + 3) = 15, what is the value of x?",
+   "choices": [
+    "7",
+    "−4",
+    "−7",
+    "4"
+   ],
+   "answer": 2,
+   "hints": [
+    "Distribute the −2 to both terms inside the parentheses.",
+    "7 − 2x − 6 = 15 simplifies to 1 − 2x = 15."
+   ],
+   "explanation": "Distribute: 7 − 2x − 6 = 15, so 1 − 2x = 15. Subtract 1: −2x = 14. Divide by −2: x = −7. Check: 7 − 2(−7 + 3) = 7 − 2(−4) = 7 + 8 = 15. ✔",
+   "whyWrong": [
+    "Substituting x = 7 gives 7 − 2(10) = −13, not 15. The sign was lost when dividing by −2.",
+    "Substituting x = −4 gives 7 − 2(−1) = 9, not 15.",
+    null,
+    "Substituting x = 4 gives 7 − 2(7) = −7, not 15."
+   ]
+  },
+  {
+   "id": "p2611-lin-2",
+   "skillId": "m-lin-eq",
+   "difficulty": 2,
+   "type": "spr",
+   "prompt": "If (3x − 5)/4 = (x + 7)/2, what is the value of x?",
+   "answer": [
+    "19"
+   ],
+   "hints": [
+    "Clear the fractions by multiplying both sides by 4.",
+    "You get 3x − 5 = 2(x + 7)."
+   ],
+   "explanation": "Multiply both sides by 4: 3x − 5 = 2(x + 7) = 2x + 14. Subtract 2x: x − 5 = 14. Add 5: x = 19. Check: (57 − 5)/4 = 13 and (19 + 7)/2 = 13. ✔"
+  },
+  {
+   "id": "p2611-rat-1",
+   "skillId": "m-ratios",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "After a 20% discount, a pair of shoes costs $68. What was the original price of the shoes?",
+   "choices": [
+    "$81.60",
+    "$85.00",
+    "$88.00",
+    "$54.40"
+   ],
+   "answer": 1,
+   "hints": [
+    "After a 20% discount you pay 80% of the original price.",
+    "Write 0.80 × original = 68, then divide."
+   ],
+   "explanation": "A 20% discount leaves 80% of the original price, so 0.80 × original = 68. Divide: original = 68 ÷ 0.80 = 85. Check: 20% of $85 is $17, and 85 − 17 = 68. ✔",
+   "whyWrong": [
+    "$81.60 adds 20% of the sale price (68 × 1.20). The 20% was taken from the original price, which is larger.",
+    null,
+    "$88.00 adds $20 instead of working with 20%.",
+    "$54.40 takes another 20% off the sale price instead of undoing the discount."
+   ]
+  },
+  {
+   "id": "p2611-rat-2",
+   "skillId": "m-ratios",
+   "difficulty": 2,
+   "type": "spr",
+   "prompt": "A machine fills 45 bottles every 3 minutes. At this rate, how many bottles does it fill in 2 hours?",
+   "answer": [
+    "1800"
+   ],
+   "hints": [
+    "Find the number of bottles per minute first.",
+    "45 ÷ 3 = 15 bottles per minute. How many minutes are in 2 hours?"
+   ],
+   "explanation": "The rate is 45 ÷ 3 = 15 bottles per minute. Two hours is 120 minutes, so the machine fills 15 × 120 = 1,800 bottles. The units must match before you multiply: the rate is per minute, so the time must be in minutes."
+  },
+  {
+   "id": "p2611-geo-1",
+   "skillId": "m-geo-basics",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "In triangle PQR, the measure of angle P is 48° and the measure of angle Q is 67°. Side QR is extended past R to a point S. What is the measure, in degrees, of angle PRS?",
+   "choices": [
+    "65",
+    "113",
+    "115",
+    "132"
+   ],
+   "answer": 2,
+   "hints": [
+    "Angle PRS is an exterior angle of the triangle at R.",
+    "An exterior angle of a triangle equals the sum of the two interior angles that are not next to it."
+   ],
+   "explanation": "Angle PRS is an exterior angle at R, so it equals the sum of the two remote interior angles: 48 + 67 = 115. You can also find the interior angle at R first: 180 − 48 − 67 = 65, and the exterior angle is 180 − 65 = 115.",
+   "whyWrong": [
+    "65 is the interior angle at R. Angle PRS is the exterior angle beside it, 180 − 65.",
+    "113 is 180 − 67. It ignores angle P.",
+    null,
+    "132 is 180 − 48. It ignores angle Q."
+   ]
+  },
+  {
+   "id": "p2611-lf-1",
+   "skillId": "m-lin-func",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "A line in the xy-plane passes through the points (−2, 7) and (4, −5). What is the y-intercept of the line?",
+   "choices": [
+    "−2",
+    "3",
+    "5",
+    "11"
+   ],
+   "answer": 1,
+   "hints": [
+    "Find the slope first: change in y divided by change in x.",
+    "The slope is (−5 − 7)/(4 − (−2)) = −2. Now use y = −2x + b with one of the points."
+   ],
+   "explanation": "Slope = (−5 − 7)/(4 + 2) = −12/6 = −2. Using (−2, 7): 7 = −2(−2) + b = 4 + b, so b = 3. Check with (4, −5): −2(4) + 3 = −5. ✔",
+   "whyWrong": [
+    "−2 is the slope of the line, not its y-intercept.",
+    null,
+    "With b = 5 the line would pass through (−2, 9), not (−2, 7).",
+    "With b = 11 the line would pass through (−2, 15), not (−2, 7)."
+   ]
+  },
+  {
+   "id": "p2611-lf-2",
+   "skillId": "m-lin-func",
+   "difficulty": 1,
+   "type": "spr",
+   "prompt": "The function f is defined by f(x) = 3x − 4. What is the value of f(5)?",
+   "answer": [
+    "11"
+   ],
+   "hints": [
+    "Replace x with 5.",
+    "3(5) − 4"
+   ],
+   "explanation": "Substitute x = 5: f(5) = 3(5) − 4 = 15 − 4 = 11."
+  },
+  {
+   "id": "p2611-exp-1",
+   "skillId": "m-expressions",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "Which expression is equivalent to (2x²y³)³ / (4x⁴y), where x and y are not zero?",
+   "choices": [
+    "2x²y⁶",
+    "(1/2)x²y⁸",
+    "2x¹⁰y¹⁰",
+    "2x²y⁸"
+   ],
+   "answer": 3,
+   "hints": [
+    "Cube every factor in the numerator first: the 2, the x² and the y³.",
+    "The numerator becomes 8x⁶y⁹. Now divide coefficients and subtract exponents."
+   ],
+   "explanation": "Cube the numerator: 2³ = 8, (x²)³ = x⁶, (y³)³ = y⁹, giving 8x⁶y⁹. Divide by 4x⁴y: 8/4 = 2, x⁶⁻⁴ = x², y⁹⁻¹ = y⁸. The result is 2x²y⁸.",
+   "whyWrong": [
+    "The exponent of y should be 9 − 1 = 8: (y³)³ = y⁹, and dividing by y subtracts 1. y⁶ comes from subtracting 3 (the original exponent of y) instead of 1.",
+    "The coefficient is 8 ÷ 4 = 2. One half comes from forgetting to cube the 2.",
+    "Exponents are subtracted when dividing, not added.",
+    null
+   ]
+  },
+  {
+   "id": "p2611-stat-1",
+   "skillId": "m-stats",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "A data set consists of the values 4, 7, 7, 9 and 13. If the value 13 is replaced by 23, which statement is true?",
+   "choices": [
+    "The median increases and the mean stays the same.",
+    "The mean increases and the median stays the same.",
+    "Both the mean and the median increase.",
+    "Neither the mean nor the median changes."
+   ],
+   "answer": 1,
+   "hints": [
+    "The median is the middle value when the data are in order. Does the middle value change?",
+    "The mean uses every value, so changing one value changes the sum."
+   ],
+   "explanation": "In order, both sets have 7 as the middle value, so the median stays 7. The sum rises from 40 to 50, so the mean rises from 8 to 10. Only the mean increases.",
+   "whyWrong": [
+    "It is the other way round: the middle value is still 7, but the sum has changed.",
+    null,
+    "The median is still 7, because the changed value is the largest one, not the middle one.",
+    "The sum of the values changes from 40 to 50, so the mean changes."
+   ]
+  },
+  {
+   "id": "p2611-av-1",
+   "skillId": "m-area-volume",
+   "difficulty": 3,
+   "type": "spr",
+   "prompt": "A right circular cylinder has a radius of 3 centimeters and a height of 10 centimeters. Its volume is kπ cubic centimeters. What is the value of k?",
+   "answer": [
+    "90"
+   ],
+   "hints": [
+    "The volume of a cylinder is πr²h.",
+    "r² = 9, so the volume is π × 9 × 10."
+   ],
+   "explanation": "V = πr²h = π(3²)(10) = 90π. So k = 90."
+  },
+  {
+   "id": "p2611-sys-1",
+   "skillId": "m-systems",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "2x + 3y = 12\nx − y = 1\nThe solution to the system of equations above is (x, y). What is the value of x + y?",
+   "choices": [
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "answer": 2,
+   "hints": [
+    "Solve the second equation for x: x = y + 1.",
+    "Substitute into the first equation: 2(y + 1) + 3y = 12."
+   ],
+   "explanation": "From the second equation, x = y + 1. Substitute: 2(y + 1) + 3y = 12, so 5y + 2 = 12 and y = 2. Then x = 3. So x + y = 5. Check: 2(3) + 3(2) = 12. ✔",
+   "whyWrong": [
+    "3 is the value of x alone. The question asks for x + y.",
+    "4 does not match: the solution is x = 3 and y = 2, which add to 5.",
+    null,
+    "6 is the product xy (3 × 2), not the sum."
+   ]
+  },
+  {
+   "id": "p2611-ineq-1",
+   "skillId": "m-inequalities",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "Maya has $50 to spend at a fair. Each ride ticket costs $8, and she wants to have at least $10 left when she goes home. What is the greatest number of tickets she can buy?",
+   "choices": [
+    "4",
+    "5",
+    "6",
+    "7"
+   ],
+   "answer": 1,
+   "hints": [
+    "She can spend at most $50 − $10 = $40.",
+    "Solve 8t ≤ 40."
+   ],
+   "explanation": "Maya can spend at most $40. The inequality is 8t ≤ 40, so t ≤ 5. The greatest whole number of tickets is 5. Check: 5 tickets cost $40, leaving exactly $10. ✔",
+   "whyWrong": [
+    "4 tickets works, but it is not the greatest number: 5 tickets cost $40 and still leave $10.",
+    null,
+    "6 tickets cost $48, leaving only $2, which is less than $10.",
+    "7 tickets cost $56, which is more than she has."
+   ]
+  },
+  {
+   "id": "p2611-quad-1",
+   "skillId": "m-quadratics",
+   "difficulty": 3,
+   "type": "spr",
+   "prompt": "What is the positive difference between the two solutions of x² − 6x + 5 = 0?",
+   "answer": [
+    "4"
+   ],
+   "hints": [
+    "Factor the quadratic: find two numbers that multiply to 5 and add to −6.",
+    "(x − 1)(x − 5) = 0"
+   ],
+   "explanation": "Factor: (x − 1)(x − 5) = 0, so x = 1 or x = 5. The positive difference is 5 − 1 = 4."
+  },
+  {
+   "id": "p2611-quad-2",
+   "skillId": "m-quadratics",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "What are the coordinates of the vertex of the graph of y = 2x² − 8x + 3 in the xy-plane?",
+   "choices": [
+    "(−2, 27)",
+    "(2, −5)",
+    "(4, 3)",
+    "(2, 3)"
+   ],
+   "answer": 1,
+   "hints": [
+    "The x-coordinate of the vertex of y = ax² + bx + c is −b/(2a).",
+    "x = 8/4 = 2. Substitute x = 2 to find y."
+   ],
+   "explanation": "x = −b/(2a) = 8/(2·2) = 2. Then y = 2(2)² − 8(2) + 3 = 8 − 16 + 3 = −5. The vertex is (2, −5).",
+   "whyWrong": [
+    "(−2, 27) is a point on the graph, but the sign of x is wrong: −b/(2a) = +2.",
+    null,
+    "(4, 3) is on the graph (it mirrors the y-intercept), but it is not the lowest point.",
+    "The x-coordinate is right, but y at x = 2 is 8 − 16 + 3 = −5, not 3."
+   ]
+  },
+  {
+   "id": "p2611-prob-1",
+   "skillId": "m-probability",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "A bag contains 4 red marbles and 6 blue marbles. Two marbles are drawn at random without replacement. What is the probability that both marbles are blue?",
+   "choices": [
+    "9/25",
+    "1/3",
+    "3/5",
+    "2/9"
+   ],
+   "answer": 1,
+   "hints": [
+    "After one blue marble is drawn, how many blue marbles and how many marbles in total remain?",
+    "Multiply 6/10 by 5/9."
+   ],
+   "explanation": "P(first blue) = 6/10. After that, 5 blue marbles remain out of 9. P(both blue) = (6/10)(5/9) = 30/90 = 1/3.",
+   "whyWrong": [
+    "9/25 is (6/10)(6/10), which would be correct only if the first marble were put back.",
+    null,
+    "3/5 is the probability that one marble drawn is blue, not that both are.",
+    "2/9 does not match: (6/10)(5/9) simplifies to 1/3."
+   ]
+  },
+  {
+   "id": "p2611-expo-1",
+   "skillId": "m-exponential",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "A population of 500 bacteria doubles every 3 hours. Which function gives the population P after t hours?",
+   "choices": [
+    "P = 500(2)^(3t)",
+    "P = 500(2)^(t/3)",
+    "P = 500 + (2/3)t",
+    "P = 500(3)^(t/2)"
+   ],
+   "answer": 1,
+   "hints": [
+    "The exponent should count how many doubling periods have passed.",
+    "After t hours, the number of 3-hour periods is t/3."
+   ],
+   "explanation": "The population is multiplied by 2 once every 3 hours, so after t hours it has doubled t/3 times: P = 500(2)^(t/3). Check: at t = 3, P = 500(2) = 1000. ✔",
+   "whyWrong": [
+    "This doubles three times every hour. At t = 3 it gives 500(2)⁹, far too large.",
+    null,
+    "This is linear growth. Doubling is exponential, not adding a fixed amount.",
+    "This triples every 2 hours. At t = 3 it does not give 1000."
+   ]
+  },
+  {
+   "id": "p2611-rt-1",
+   "skillId": "m-right-tri",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "A square has a diagonal of length 10. What is the length of one side of the square?",
+   "choices": [
+    "5",
+    "5√2",
+    "5√3",
+    "10√2"
+   ],
+   "answer": 1,
+   "hints": [
+    "The diagonal splits the square into two 45°-45°-90° triangles.",
+    "In a 45°-45°-90° triangle the hypotenuse is a leg times √2. Here the hypotenuse is 10."
+   ],
+   "explanation": "The diagonal of a square is the hypotenuse of a 45°-45°-90° triangle whose legs are the sides of the square. So side × √2 = 10, and side = 10/√2 = 5√2 (about 7.07). Check: (5√2)² + (5√2)² = 50 + 50 = 100 = 10². ✔",
+   "whyWrong": [
+    "5 is half the diagonal. The side is the diagonal divided by √2, not by 2.",
+    null,
+    "5√3 is the longer leg of a 30°-60°-90° triangle with hypotenuse 10, which is a different triangle.",
+    "10√2 multiplies by √2 instead of dividing. That would be the diagonal of a square with side 10."
+   ]
+  },
+  {
+   "id": "p2611-scat-1",
+   "skillId": "m-scatter",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "In a random sample of 400 residents of a city, 56% said they support a new bus route. The margin of error for the estimate is 5 percentage points. Which conclusion is best supported?",
+   "choices": [
+    "Exactly 56% of all residents of the city support the route.",
+    "It is plausible that between 51% and 61% of all residents of the city support the route.",
+    "At least 61% of all residents of the city support the route.",
+    "It is certain that between 51% and 61% of all residents of the city support the route."
+   ],
+   "answer": 1,
+   "hints": [
+    "The margin of error describes the whole population, not the 400 people who were asked.",
+    "56% − 5% and 56% + 5% give the ends of the range."
+   ],
+   "explanation": "A sample gives an estimate, and the margin of error says how far the true value for the whole population could plausibly be from it. 56% ± 5 percentage points gives a plausible range of 51% to 61% for all residents. It is a statement about the population, and it is not a guarantee.",
+   "whyWrong": [
+    "A sample cannot give the exact value for the whole city. That is why a margin of error is reported.",
+    null,
+    "61% is the top of the plausible range, not a minimum.",
+    "A margin of error gives a plausible range, not a certainty. The true value for the city could lie outside it."
+   ]
+  },
+  {
+   "id": "p2611-nl-1",
+   "skillId": "m-nonlinear",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "The graph of y = f(x) is reflected across the x-axis and then shifted up 5 units. Which equation represents the new graph?",
+   "choices": [
+    "y = f(−x) + 5",
+    "y = −f(x) + 5",
+    "y = −f(x + 5)",
+    "y = −f(x) − 5"
+   ],
+   "answer": 1,
+   "hints": [
+    "Reflecting across the x-axis changes the sign of every y-value.",
+    "Do the steps in order: first y = −f(x), then add 5 to the result."
+   ],
+   "explanation": "Reflecting a graph across the x-axis replaces y with its opposite: y = −f(x). Shifting up 5 units then adds 5 to the output: y = −f(x) + 5. The order matters: shifting first and reflecting second would give y = −(f(x) + 5) = −f(x) − 5.",
+   "whyWrong": [
+    "f(−x) reflects the graph across the y-axis, not the x-axis.",
+    null,
+    "Adding 5 inside the function shifts the graph left 5 units, not up.",
+    "This is the result of shifting up first and reflecting second."
+   ]
+  },
+  {
+   "id": "p2611-circ-1",
+   "skillId": "m-circles",
+   "difficulty": 3,
+   "type": "mcq",
+   "prompt": "In the xy-plane, a circle has center (2, −1) and passes through the point (5, 3). Which equation represents the circle?",
+   "choices": [
+    "(x + 2)² + (y − 1)² = 25",
+    "(x − 2)² + (y + 1)² = 25",
+    "(x − 2)² + (y + 1)² = 5",
+    "(x − 5)² + (y − 3)² = 25"
+   ],
+   "answer": 1,
+   "hints": [
+    "The radius is the distance from the center to any point on the circle.",
+    "From (2, −1) to (5, 3) is 3 across and 4 up. What is r²?"
+   ],
+   "explanation": "The radius is the distance from the center (2, −1) to the point (5, 3): r² = (5 − 2)² + (3 − (−1))² = 9 + 16 = 25. A circle with center (h, k) has the equation (x − h)² + (y − k)² = r², so the equation is (x − 2)² + (y + 1)² = 25.",
+   "whyWrong": [
+    "The signs are reversed: this circle has center (−2, 1).",
+    null,
+    "The right side must be r² = 25, not r = 5.",
+    "This uses the point on the circle as the center."
+   ]
+  },
+  {
+   "id": "p2611-wic-1",
+   "skillId": "rw-words",
+   "difficulty": 2,
+   "type": "mcq",
+   "passage": "Although the mayor's speech was brief, it was far from ______: in under five minutes she laid out a detailed plan for repairing every bridge in the city.",
+   "prompt": "Which choice completes the text with the most logical and precise word?",
+   "choices": [
+    "eloquent",
+    "superficial",
+    "controversial",
+    "lengthy"
+   ],
+   "answer": 1,
+   "hints": [
+    "\"Although\" sets up a contrast with \"brief\". What might a brief speech be expected to lack?",
+    "The colon explains the blank: the speech contained a detailed plan."
+   ],
+   "explanation": "\"Although ... brief\" signals a contrast: a short speech might be expected to be shallow, but this one was detailed. \"Superficial\" means shallow, so the speech was \"far from superficial\".",
+   "whyWrong": [
+    "\"Far from eloquent\" would criticize the speech, but the detail after the colon praises its substance.",
+    null,
+    "Nothing in the text is about disagreement or debate.",
+    "\"Far from lengthy\" would repeat \"brief\" instead of contrasting with it."
+   ]
+  },
+  {
+   "id": "p2611-wic-2",
+   "skillId": "rw-words",
+   "difficulty": 2,
+   "type": "mcq",
+   "passage": "The biologist cautioned that her findings were ______: the pattern appeared in only one season of data, and she would need several more years of observations before drawing firm conclusions.",
+   "prompt": "Which choice completes the text with the most logical and precise word?",
+   "choices": [
+    "definitive",
+    "irrelevant",
+    "tentative",
+    "deceptive"
+   ],
+   "answer": 2,
+   "hints": [
+    "Why does the biologist need \"several more years of observations\"?",
+    "The blank describes findings that are not yet certain."
+   ],
+   "explanation": "The pattern appeared in only one season, and more data are needed before \"firm conclusions\". Findings that are provisional and not yet certain are \"tentative\".",
+   "whyWrong": [
+    "\"Definitive\" means final and certain, the opposite of findings that need more years of data.",
+    "The findings matter enough to keep studying, so they are not irrelevant.",
+    null,
+    "Nothing suggests the findings mislead anyone; they are simply not yet confirmed."
+   ]
+  },
+  {
+   "id": "p2611-cen-1",
+   "skillId": "rw-central",
+   "difficulty": 2,
+   "type": "mcq",
+   "passage": "Wood is making a comeback as a material for tall buildings. Engineers can now glue layers of timber into panels that are strong enough to support towers of eighteen stories or more. Because trees absorb carbon as they grow, builders hope the panels will also have a smaller effect on the climate than concrete or steel.",
+   "prompt": "Which choice best states the main idea of the text?",
+   "choices": [
+    "Concrete and steel are no longer used in the construction of tall buildings.",
+    "Trees absorb carbon from the atmosphere as they grow.",
+    "Engineered timber panels now make tall wooden buildings possible and may offer a benefit for the climate.",
+    "Wooden towers are stronger than towers built of concrete or steel."
+   ],
+   "answer": 2,
+   "hints": [
+    "Which choice covers both the new panels and the reason builders are interested in them?",
+    "One choice is true but covers only a single detail of the text."
+   ],
+   "explanation": "The text says that wood is returning as a material for tall buildings, explains what makes that possible (strong glued panels), and gives a reason builders care (a smaller effect on the climate). The correct choice covers all of that.",
+   "whyWrong": [
+    "The text compares timber with concrete and steel. It never says they are no longer used.",
+    "This is one supporting detail, not the main idea.",
+    null,
+    "The text says the panels are strong enough for tall towers, not that they are stronger than concrete or steel."
+   ]
+  },
+  {
+   "id": "p2611-cen-2",
+   "skillId": "rw-central",
+   "difficulty": 3,
+   "type": "mcq",
+   "passage": "The composer Florence Price wrote more than 300 works, yet for much of the twentieth century few were performed. In 2009, a couple renovating an abandoned house in Illinois found boxes of her manuscripts, including two violin concertos thought to be lost. Orchestras have since recorded these pieces, and Price's music now appears regularly on concert programs.",
+   "prompt": "According to the text, what happened as a result of the 2009 discovery?",
+   "choices": [
+    "Works by Price that had been thought lost were recorded and performed.",
+    "Price began composing violin concertos for the first time.",
+    "Orchestras stopped performing music by other twentieth-century composers.",
+    "The abandoned house in Illinois was turned into a museum."
+   ],
+   "answer": 0,
+   "hints": [
+    "Find the sentence that begins \"Orchestras have since\".",
+    "\"Since\" tells you what followed the discovery."
+   ],
+   "explanation": "After the manuscripts were found, \"orchestras have since recorded these pieces, and Price's music now appears regularly on concert programs\". The lost works were recorded and performed.",
+   "whyWrong": [
+    null,
+    "Price wrote the concertos long before 2009; the discovery only brought them to light.",
+    "The text says nothing about other composers being dropped.",
+    "The text does not say what happened to the house."
+   ]
+  },
+  {
+   "id": "p2611-sb-1",
+   "skillId": "rw-boundaries",
+   "difficulty": 2,
+   "type": "mcq",
+   "passage": "The museum's new wing opened in ______ features more than two hundred works by local artists, many of whom had never shown their paintings in public before.",
+   "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+   "choices": [
+    "March, it",
+    "March it",
+    "March; it",
+    "March: and it"
+   ],
+   "answer": 2,
+   "hints": [
+    "Are the words before and after the blank each a complete sentence?",
+    "A comma alone cannot join two complete sentences. Which choice uses something stronger and adds nothing extra?"
+   ],
+   "explanation": "\"The museum's new wing opened in March\" and \"it features more than two hundred works by local artists\" are both complete sentences. A semicolon correctly joins them.",
+   "whyWrong": [
+    "A comma alone cannot join two complete sentences. This is a comma splice.",
+    "With no punctuation the two sentences run together.",
+    null,
+    "A colon followed by \"and\" is not a standard way to join two sentences."
+   ]
+  },
+  {
+   "id": "p2611-sb-2",
+   "skillId": "rw-boundaries",
+   "difficulty": 3,
+   "type": "mcq",
+   "passage": "Octopuses can change color in less than a ______ ability helps them hide from predators and signal to one another. Special cells in their skin expand or shrink to show different pigments.",
+   "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+   "choices": [
+    "second. This",
+    "second, this",
+    "second this",
+    "second, and, this"
+   ],
+   "answer": 0,
+   "hints": [
+    "Read each side of the blank on its own. Is each a complete sentence?",
+    "Which choice separates the two sentences without a comma splice or a stray comma?"
+   ],
+   "explanation": "\"Octopuses can change color in less than a second\" and \"This ability helps them hide ...\" are complete sentences. A period correctly separates them.",
+   "whyWrong": [
+    null,
+    "A comma alone between two complete sentences is a comma splice.",
+    "With no punctuation the sentences run together.",
+    "The comma after \"and\" is not needed and breaks the sentence."
+   ]
+  },
+  {
+   "id": "p2611-str-1",
+   "skillId": "rw-structure",
+   "difficulty": 3,
+   "type": "mcq",
+   "passage": "When the first electric streetlights were installed in the 1880s, many residents complained that the light was harsh and unnatural. Within a generation, however, well-lit streets had become a point of civic pride, and towns competed to install the brightest lamps.",
+   "prompt": "Which choice best describes the overall structure of the text?",
+   "choices": [
+    "It presents a scientific theory and then gives evidence against it.",
+    "It describes an initial reaction to a technology and then describes how attitudes toward it later changed.",
+    "It compares two inventions and argues that one was more useful.",
+    "It explains how a technology works and then lists its costs."
+   ],
+   "answer": 1,
+   "hints": [
+    "What does the first sentence describe? What does \"however\" signal in the second?",
+    "First complaints, then pride."
+   ],
+   "explanation": "The first sentence gives residents' complaints about early electric streetlights. \"However\" then introduces the change: within a generation, lit streets were a source of pride.",
+   "whyWrong": [
+    "No scientific theory is presented or challenged.",
+    null,
+    "Only one technology, electric streetlights, is discussed.",
+    "The text does not explain how the lights worked or what they cost."
+   ]
+  },
+  {
+   "id": "p2611-str-2",
+   "skillId": "rw-structure",
+   "difficulty": 3,
+   "type": "mcq",
+   "passage": "In 1928, the scientist Alexander Fleming returned from a holiday to find that mold had killed the bacteria in one of his culture dishes. He might have thrown the dish away; instead, he investigated, and the result was the discovery of penicillin. Chance, in science, tends to reward those who are prepared to notice it.",
+   "prompt": "Which choice best describes the function of the last sentence in the text?",
+   "choices": [
+    "It gives a second example of an accidental discovery.",
+    "It questions whether Fleming deserves credit for discovering penicillin.",
+    "It explains how mold kills bacteria in a culture dish.",
+    "It draws a general lesson from the episode described in the first two sentences."
+   ],
+   "answer": 3,
+   "hints": [
+    "The first two sentences tell one story. Is the last sentence part of that story?",
+    "Does the last sentence mention Fleming, mold or penicillin, or does it speak more generally?"
+   ],
+   "explanation": "The first two sentences describe one event: Fleming noticing, and then investigating, an accident in his laboratory. The last sentence steps back from that event and states a general point about chance in science. Its function is to draw a lesson from the example.",
+   "whyWrong": [
+    "The last sentence gives no second example. It makes a general statement.",
+    "Nothing in the sentence doubts Fleming. It credits being prepared to notice.",
+    "The text never explains how the mold works.",
+    null
+   ]
+  },
+  {
+   "id": "p2611-form-1",
+   "skillId": "rw-form",
+   "difficulty": 2,
+   "type": "mcq",
+   "passage": "Each of the paintings in the two galleries ______ restored by a team of specialists last year, a project that took nearly eight months to finish.",
+   "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+   "choices": [
+    "were",
+    "was",
+    "have been",
+    "are"
+   ],
+   "answer": 1,
+   "hints": [
+    "What is the subject of the sentence: \"Each\" or \"paintings\"?",
+    "\"Each\" is singular, and \"last year\" tells you the tense."
+   ],
+   "explanation": "The subject is \"Each\", which is singular; \"of the paintings in the two galleries\" only describes it. \"Last year\" calls for the simple past. \"Each ... was restored\" is correct.",
+   "whyWrong": [
+    "\"Were\" is plural, but the subject \"Each\" is singular.",
+    null,
+    "\"Have been\" is plural and does not fit the finished time \"last year\".",
+    "\"Are\" is plural and present tense, but the action happened last year."
+   ]
+  },
+  {
+   "id": "p2611-form-2",
+   "skillId": "rw-form",
+   "difficulty": 3,
+   "type": "mcq",
+   "passage": "By the time the rescue team arrived, the hikers ______ a shelter out of branches and were waiting calmly. Bright clothing spread across the rocks made the group easy to spot from the air.",
+   "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+   "choices": [
+    "build",
+    "have built",
+    "had built",
+    "will have built"
+   ],
+   "answer": 2,
+   "hints": [
+    "Which happened first: the team arriving, or the shelter being built?",
+    "Which tense shows an action already finished before another past action?"
+   ],
+   "explanation": "The shelter was finished before the rescue team \"arrived\" (past). An action completed before another past action uses the past perfect: \"had built\".",
+   "whyWrong": [
+    "\"Build\" is present tense, but the events are in the past.",
+    "\"Have built\" is present perfect, which does not fit with the past-tense \"arrived\".",
+    null,
+    "\"Will have built\" refers to the future, but the events already happened."
+   ]
+  },
+  {
+   "id": "p2611-tr-1",
+   "skillId": "rw-transitions",
+   "difficulty": 2,
+   "type": "mcq",
+   "passage": "Glaciers grind the rock beneath them into a fine powder as they move. ______ the lakes fed by glacial meltwater often look milky or turquoise, because the suspended powder scatters sunlight.",
+   "prompt": "Which choice completes the text with the most logical transition?",
+   "choices": [
+    "For example,",
+    "Nevertheless,",
+    "As a result,",
+    "In other words,"
+   ],
+   "answer": 2,
+   "hints": [
+    "How is the second sentence related to the first: an example, a contrast, a result or a restatement?",
+    "The powder in the first sentence explains the color in the second."
+   ],
+   "explanation": "The first sentence gives a cause (glaciers grind rock into fine powder) and the second gives its effect (meltwater lakes look milky or turquoise). \"As a result\" signals that cause-and-effect relationship.",
+   "whyWrong": [
+    "The color of the lakes is an effect of the grinding, not an example of it.",
+    "\"Nevertheless\" signals a contrast, but the second sentence follows from the first.",
+    null,
+    "The second sentence adds new information. It does not restate the first."
+   ]
+  },
+  {
+   "id": "p2611-tr-2",
+   "skillId": "rw-transitions",
+   "difficulty": 2,
+   "type": "mcq",
+   "passage": "Solar panels produce the most electricity at midday. Household demand, ______ peaks in the early evening, when people return home and the sun is setting.",
+   "prompt": "Which choice completes the text with the most logical transition?",
+   "choices": [
+    "therefore,",
+    "however,",
+    "for instance,",
+    "likewise,"
+   ],
+   "answer": 1,
+   "hints": [
+    "When do the panels produce the most electricity? When does demand peak?",
+    "Midday and early evening are different times, so the ideas contrast."
+   ],
+   "explanation": "Production peaks at midday, but demand peaks in the early evening. The two facts contrast, so \"however\" is the logical transition.",
+   "whyWrong": [
+    "Evening demand is not a result of midday production.",
+    null,
+    "Evening demand is not an example of midday production.",
+    "\"Likewise\" signals similarity, but the two peaks happen at different times."
+   ]
+  },
+  {
+   "id": "p2611-ev-1",
+   "skillId": "rw-evidence",
+   "difficulty": 2,
+   "type": "mcq",
+   "passage": "A student claims that the school's new, later start time has improved attendance. Before the change, classes began at 7:30 a.m.; they now begin at 8:45 a.m.",
+   "prompt": "Which finding, if true, would most directly support the student's claim?",
+   "choices": [
+    "In a survey, most students said they felt more rested after the start time changed.",
+    "Most teachers said they preferred the earlier start time.",
+    "The average number of student absences per week fell from 120 to 85 after the start time changed.",
+    "Nearby schools with earlier start times have similar test scores."
+   ],
+   "answer": 2,
+   "hints": [
+    "The claim is about attendance. Which choice measures attendance?",
+    "Feeling rested and test scores are different things from being present at school."
+   ],
+   "explanation": "The claim is that attendance improved. Only a drop in absences after the change (120 to 85 per week) directly measures attendance.",
+   "whyWrong": [
+    "Feeling rested may be a benefit, but it does not show that more students attended.",
+    "Teacher preference says nothing about student attendance.",
+    null,
+    "Test scores at other schools do not measure attendance at this school."
+   ]
+  },
+  {
+   "id": "p2611-ev-2",
+   "skillId": "rw-evidence",
+   "difficulty": 4,
+   "type": "mcq",
+   "passage": "Researchers hypothesized that city birds sing at a higher pitch than forest birds of the same species so that their songs can be heard over low-pitched traffic noise.",
+   "prompt": "Which finding, if true, would most directly support the researchers' hypothesis?",
+   "choices": [
+    "City birds begin singing earlier in the morning than forest birds do.",
+    "Forest birds of the species defend larger territories than city birds do.",
+    "City birds and forest birds of the species eat different kinds of insects.",
+    "During a period when traffic noise in one city dropped sharply, birds there sang at a lower pitch than before."
+   ],
+   "answer": 3,
+   "hints": [
+    "The hypothesis links pitch to traffic noise. Which choice changes the noise and then looks at pitch?",
+    "If noise causes the higher pitch, what should happen when the noise goes away?"
+   ],
+   "explanation": "If birds raise their pitch to be heard over traffic, then removing the traffic noise should let the pitch fall. The correct choice shows exactly that: less noise, lower pitch.",
+   "whyWrong": [
+    "Singing earlier concerns timing, not pitch.",
+    "Territory size is unrelated to pitch or to traffic noise.",
+    "Diet is unrelated to the proposed link between noise and pitch.",
+    null
+   ]
+  },
+  {
+   "id": "p2611-inf-1",
+   "skillId": "rw-inferences",
+   "difficulty": 2,
+   "type": "mcq",
+   "passage": "Some desert plants open the pores in their leaves only at night, taking in carbon dioxide and storing it until daylight, when they use it to make sugars. Plants lose water through these pores, and they lose it fastest in the heat of the day. This suggests that ______",
+   "prompt": "Which choice most logically completes the text?",
+   "choices": [
+    "these plants cannot make sugars during the day.",
+    "opening their pores only at night helps these plants lose less water.",
+    "desert plants take in more carbon dioxide than plants in wetter regions do.",
+    "the pores of these plants stay open throughout the day."
+   ],
+   "answer": 1,
+   "hints": [
+    "When do these plants open their pores, and when would opening them cost the most water?",
+    "Put the two facts together: pores open at night, and water loss is fastest by day."
+   ],
+   "explanation": "The plants open their pores only at night. Pores are where plants lose water, and water is lost fastest in the heat of the day. Keeping the pores closed by day and open at night therefore means losing less water, which matters in a desert.",
+   "whyWrong": [
+    "The text says the plants use the stored carbon dioxide to make sugars in daylight.",
+    null,
+    "The text makes no comparison with plants in wetter regions.",
+    "The text says the pores open only at night."
+   ]
+  },
+  {
+   "id": "p2611-inf-2",
+   "skillId": "rw-inferences",
+   "difficulty": 4,
+   "type": "mcq",
+   "passage": "A bookstore owner noticed that sales of a novel rose sharply in the week after a film based on it was released, even though the store had not changed the book's price or its place on the shelves. Sales of the author's other novels, which have not been adapted into films, stayed flat over the same period. The owner concluded that ______",
+   "prompt": "Which choice most logically completes the text?",
+   "choices": [
+    "readers generally prefer films to novels.",
+    "the store should lower the prices of the author's other novels.",
+    "the film's release, rather than a general rise in interest in the author, most likely drove the increase.",
+    "the novel would have sold just as well without the film."
+   ],
+   "answer": 2,
+   "hints": [
+    "Which possible causes does the owner rule out, and how?",
+    "Price and shelf position did not change, and the author's other books did not sell more."
+   ],
+   "explanation": "Price and placement stayed the same, and the author's other novels did not sell more. That leaves the film as the likeliest cause, and it rules out a general surge of interest in the author.",
+   "whyWrong": [
+    "The text compares sales of books, not people's preference for films or novels.",
+    "The text is about what caused a sales increase, not about pricing advice.",
+    null,
+    "This contradicts the evidence: sales rose sharply only after the film came out."
+   ]
+  },
+  {
+   "id": "p2611-ct-1",
+   "skillId": "rw-cross-text",
+   "difficulty": 4,
+   "type": "mcq",
+   "passage": "Text 1: Remote work benefits employees and employers alike. Without a commute, workers gain hours each week, and surveys consistently find that they report higher job satisfaction.\nText 2: Surveys of remote workers capture how people feel, not how well teams function. Studies of new employees suggest that those who rarely meet colleagues in person take longer to learn their roles and are less likely to be mentored.",
+   "prompt": "Based on the texts, how would the author of Text 2 most likely respond to the claim in Text 1?",
+   "choices": [
+    "By agreeing that remote work benefits employers more than employees",
+    "By arguing that commuting is good for employees' health",
+    "By questioning whether remote workers really save time each week",
+    "By arguing that satisfaction surveys leave out costs of remote work, such as slower learning for new employees"
+   ],
+   "answer": 3,
+   "hints": [
+    "What kind of evidence does Text 1 rely on?",
+    "What does Text 2 say that kind of evidence fails to capture?"
+   ],
+   "explanation": "Text 1 relies on satisfaction surveys. Text 2 says surveys show \"how people feel, not how well teams function\" and points to new employees learning more slowly. The correct choice matches that response.",
+   "whyWrong": [
+    "Text 2 does not say employers benefit more; it raises costs that Text 1 ignores.",
+    "Text 2 never mentions commuting or health.",
+    "Text 2 does not dispute the time saved; it disputes what surveys can show.",
+    null
+   ]
+  },
+  {
+   "id": "p2611-ct-2",
+   "skillId": "rw-cross-text",
+   "difficulty": 3,
+   "type": "mcq",
+   "passage": "Text 1: The decline of honeybee colonies threatens the food supply, because honeybees pollinate a large share of the crops people eat. Protecting honeybees should therefore be the central goal of pollinator conservation.\nText 2: Honeybees are managed livestock, and beekeepers can replace lost colonies. Wild native bees, which pollinate many crops more efficiently per visit, have no such safety net, and several species are in steep decline.",
+   "prompt": "Which choice best describes a difference in how the authors of Text 1 and Text 2 view pollinator conservation?",
+   "choices": [
+    "The author of Text 1 doubts that pollinators affect the food supply, while the author of Text 2 is certain that they do.",
+    "The author of Text 1 would focus efforts on honeybees, while the author of Text 2 suggests wild native bees are in greater need of protection.",
+    "The author of Text 1 believes beekeepers can replace lost colonies, while the author of Text 2 believes they cannot.",
+    "The author of Text 1 thinks wild bees pollinate more efficiently, while the author of Text 2 thinks honeybees do."
+   ],
+   "answer": 1,
+   "hints": [
+    "What does Text 1 say the \"central goal\" should be?",
+    "Which bees does Text 2 say have \"no such safety net\"?"
+   ],
+   "explanation": "Text 1 says protecting honeybees should be the central goal. Text 2 replies that honeybees can be replaced by beekeepers, while declining wild native bees cannot, implying they need protection more.",
+   "whyWrong": [
+    "Text 1 says the opposite: honeybee decline \"threatens the food supply\".",
+    null,
+    "It is Text 2, not Text 1, that says beekeepers can replace lost colonies.",
+    "The efficiency point is made by Text 2 about wild bees; Text 1 does not compare efficiency."
+   ]
+  },
+  {
+   "id": "p2611-syn-1",
+   "skillId": "rw-synthesis",
+   "difficulty": 3,
+   "type": "mcq",
+   "passage": "While researching a topic, a student has taken the following notes:\n• The Great Green Wall is a project to restore degraded land across Africa's Sahel region.\n• It was launched by the African Union in 2007.\n• The goal is to restore 100 million hectares of land by 2030.\n• Restored land can be used to grow food and to store carbon.",
+   "prompt": "The student wants to emphasize the scale of the project's goal. Which choice most effectively uses information from the notes to accomplish this goal?",
+   "choices": [
+    "The Great Green Wall, a project in Africa's Sahel region, was launched by the African Union in 2007.",
+    "Restored land in the Sahel can be used to grow food and to store carbon.",
+    "The Great Green Wall aims to restore 100 million hectares of degraded land across the Sahel by 2030.",
+    "Launched in 2007, the Great Green Wall is a project of the African Union."
+   ],
+   "answer": 2,
+   "hints": [
+    "Which note is about how big the goal is?",
+    "Look for a number that measures size."
+   ],
+   "explanation": "The goal is to \"emphasize the scale\". Only the choice with \"100 million hectares\" tells the reader how large the project's goal is.",
+   "whyWrong": [
+    "This gives the launch date and organizer, not the scale of the goal.",
+    "This describes uses of restored land, not how much land.",
+    null,
+    "This repeats who launched the project and when, without any measure of scale."
+   ]
+  },
+  {
+   "id": "p2611-syn-2",
+   "skillId": "rw-synthesis",
+   "difficulty": 2,
+   "type": "mcq",
+   "passage": "While researching a topic, a student has taken the following notes:\n• Monarch butterflies in eastern North America migrate to central Mexico each autumn.\n• The journey can be as long as 4,800 kilometers.\n• No single butterfly completes the round trip.\n• The return north takes place over several generations.",
+   "prompt": "The student wants to emphasize a surprising feature of the butterflies' round trip. Which choice most effectively uses information from the notes to accomplish this goal?",
+   "choices": [
+    "Although monarchs fly as far as 4,800 kilometers to Mexico, no single butterfly completes the round trip; the return north takes several generations.",
+    "Monarch butterflies in eastern North America migrate to central Mexico each autumn.",
+    "The monarch butterfly's autumn journey to central Mexico can be as long as 4,800 kilometers.",
+    "Each autumn, monarch butterflies in eastern North America begin a long journey."
+   ],
+   "answer": 0,
+   "hints": [
+    "The goal is about the round trip, not just the trip south.",
+    "Which notes mention the return journey?"
+   ],
+   "explanation": "The surprising feature of the round trip is that no individual finishes it: the return takes several generations. Only the correct choice includes that fact.",
+   "whyWrong": [
+    null,
+    "This states where and when they migrate, with nothing about the round trip.",
+    "This gives the distance one way, but not the surprising fact about the return.",
+    "This is vague and leaves out the round trip entirely."
+   ]
+  },
+  {
+   "id": "p2611-pa-1",
+   "skillId": "rw-punct-adv",
+   "difficulty": 4,
+   "type": "mcq",
+   "passage": "The committee considered three sites for the new ______ a former rail yard near downtown, a vacant lot beside the river, and a parking structure on the east side.",
+   "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+   "choices": [
+    "library,",
+    "library:",
+    "library;",
+    "library"
+   ],
+   "answer": 1,
+   "hints": [
+    "Is the part before the blank a complete sentence? What follows the blank?",
+    "Which mark introduces a list after a complete sentence?"
+   ],
+   "explanation": "\"The committee considered three sites for the new library\" is a complete sentence, and what follows is a list of those three sites. A colon correctly introduces the list.",
+   "whyWrong": [
+    "With a comma, \"the new library\" reads as the first item of the list. A list after a complete sentence is introduced by a colon.",
+    null,
+    "A semicolon cannot introduce a list. When it joins clauses, it needs an independent clause on each side.",
+    "With no punctuation the sentence runs straight into the list."
+   ]
+  },
+  {
+   "id": "p2611-pa-2",
+   "skillId": "rw-punct-adv",
+   "difficulty": 3,
+   "type": "mcq",
+   "passage": "The travelers reached the town before sunrise, when the streets were still quiet and most of the stalls had not yet opened. Walking through the old market at dawn, ______",
+   "prompt": "Which choice completes the text so that it conforms to the conventions of Standard English?",
+   "choices": [
+    "the smell of fresh bread greeted the travelers.",
+    "fresh bread could be smelled by the travelers.",
+    "the travelers' attention was caught by the smell of fresh bread.",
+    "the travelers were greeted by the smell of fresh bread."
+   ],
+   "answer": 3,
+   "hints": [
+    "Who was walking through the market?",
+    "The subject of the main clause must be the ones doing the walking. A possessive such as \"the travelers'\" is not the subject."
+   ],
+   "explanation": "The opening phrase \"Walking through the old market at dawn\" must describe the subject of the main clause. The travelers were walking, so \"the travelers\" must be the subject.",
+   "whyWrong": [
+    "This says the smell was walking through the market. That is a dangling modifier.",
+    "This says the bread was walking through the market.",
+    "The subject here is \"attention\", not \"the travelers\". The travelers' attention was not walking through the market.",
+    null
+   ]
+  }
+ ]
+}

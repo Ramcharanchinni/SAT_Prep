@@ -1,7 +1,7 @@
 // Talks to the optional class server. The app works fully without it.
-import { DOMAINS, SKILLS } from '../content';
+import { QUESTIONS, SKILLS } from '../content';
 import { importState } from '../core/storage';
-import { buildSummary, isIdentity, parseSyncCode, type SyncIdentity } from '../core/sync';
+import { buildSummary, isIdentity, parseSyncCode, uuidFromBytes, type SyncIdentity } from '../core/sync';
 import type { AppState } from '../core/types';
 
 const KEY = 'sat-ascend:sync';
@@ -26,14 +26,14 @@ export function ensureIdentity(): SyncIdentity {
   const existing = loadIdentity();
   if (existing) return existing;
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const identity = { id: crypto.randomUUID(), token: Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('') };
+  const identity = { id: uuidFromBytes(crypto.getRandomValues(new Uint8Array(16))), token: Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('') };
   saveIdentity(identity);
   return identity;
 }
 
 const url = (path: string) => new URL(`api/${path}`, document.baseURI).toString();
 
-async function request(path: string, init: RequestInit = {}, token?: string, timeoutMs = 8000): Promise<Response> {
+export async function request(path: string, init: RequestInit = {}, token?: string, timeoutMs = 8000): Promise<Response> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
@@ -44,7 +44,7 @@ async function request(path: string, init: RequestInit = {}, token?: string, tim
   } finally { clearTimeout(timer); }
 }
 
-async function errorText(res: Response): Promise<string> {
+export async function errorText(res: Response): Promise<string> {
   const body = (await res.json().catch(() => null)) as { error?: string } | null;
   return body?.error ?? `The server answered with an error (${res.status}).`;
 }
@@ -59,9 +59,15 @@ export async function serverAvailable(): Promise<boolean> {
 
 export async function pushState(state: AppState): Promise<void> {
   const me = ensureIdentity();
-  const res = await request(`students/${me.id}`, { method: 'PUT', body: JSON.stringify({ state, summary: buildSummary(state, DOMAINS, SKILLS) }) }, me.token);
-  if (!res.ok) throw new Error(await errorText(res));
+  const res = await request(`students/${me.id}`, { method: 'PUT', body: JSON.stringify({ state, summary: buildSummary(state, SKILLS, QUESTIONS) }) }, me.token);
+  if (!res.ok) throw Object.assign(new Error(await errorText(res)), { status: res.status });
 }
+
+/** True when a failed upload was refused because the device is no longer signed in, not because the network failed. */
+export const wasRefused = (e: unknown): boolean => {
+  const status = (e as { status?: number } | null)?.status;
+  return status === 401 || status === 403;
+};
 
 export async function pullState(code: string): Promise<{ ok: true; state: AppState; identity: SyncIdentity } | { ok: false; error: string }> {
   const identity = parseSyncCode(code);
@@ -80,4 +86,13 @@ export async function removeRemote(): Promise<boolean> {
   const me = loadIdentity();
   if (!me) return true;
   try { return (await request(`students/${me.id}`, { method: 'DELETE' }, me.token)).ok; } catch { return false; }
+}
+
+/** Copies text to the clipboard. Returns false where the browser does not allow it (for example on a plain http:// page). */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (!navigator.clipboard) return false;
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch { return false; }
 }

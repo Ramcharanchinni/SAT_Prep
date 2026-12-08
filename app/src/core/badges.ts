@@ -22,7 +22,7 @@ export function longestStreak(log: Record<string, number>): number {
 }
 
 export function masteredCount(state: AppState, skills: Skill[]): number {
-  return skills.filter((s) => isMastered(state.skills[s.id])).length;
+  return skills.filter((s) => isMastered(state.skills[s.id], s.topLevel)).length;
 }
 
 export function badges(state: AppState, skills: Skill[], now = new Date()): Badge[] {

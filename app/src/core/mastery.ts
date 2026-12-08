@@ -10,6 +10,8 @@ export const MASTERY_FLOOR = 800;   // rating that maps to 0% mastery
 export const MASTERY_CEIL = 1500;   // rating that maps to 100% mastery
 export const MASTERED_THRESHOLD = 0.8;
 export const MIN_ATTEMPTS_FOR_MASTERY = 3;
+/** A skill is never called mastered below this rating: a little above its level-3 questions. */
+export const LOWEST_MASTERY_BAR = 1210;
 
 export function questionRating(d: Difficulty): number {
   return 700 + 150 * d; // d1=850 … d5=1450
@@ -47,13 +49,28 @@ export function updateSkill(s: SkillState | undefined, d: Difficulty, correct: b
   };
 }
 
-export function mastery(s: SkillState | undefined): number {
-  const r = s?.rating ?? INITIAL_RATING;
-  return clamp((r - MASTERY_FLOOR) / (MASTERY_CEIL - MASTERY_FLOOR), 0, 1);
+/**
+ * The rating that counts as mastering a skill: a little above the hardest questions the skill has.
+ * A student cannot show more than the questions ask, so a skill whose questions stop at level 3
+ * has a lower bar than one that goes to level 4 or 5. With no level given, the bar is the full one.
+ */
+export function masteryBar(topLevel?: Difficulty): number {
+  const full = MASTERY_FLOOR + MASTERED_THRESHOLD * (MASTERY_CEIL - MASTERY_FLOOR);
+  return topLevel === undefined ? full : clamp(questionRating(topLevel) + 60, LOWEST_MASTERY_BAR, full);
 }
 
-export function isMastered(s: SkillState | undefined): boolean {
-  return !!s && s.attempts >= MIN_ATTEMPTS_FOR_MASTERY && mastery(s) >= MASTERED_THRESHOLD;
+/**
+ * Mastery of a skill from 0 to 1. The bar for mastering the skill always sits at 80%, so the
+ * percentage means the same thing whether the skill's questions stop at level 3 or go to level 5.
+ */
+export function mastery(s: SkillState | undefined, topLevel?: Difficulty): number {
+  const r = s?.rating ?? INITIAL_RATING;
+  const full = MASTERY_FLOOR + (masteryBar(topLevel) - MASTERY_FLOOR) / MASTERED_THRESHOLD;
+  return clamp((r - MASTERY_FLOOR) / (full - MASTERY_FLOOR), 0, 1);
+}
+
+export function isMastered(s: SkillState | undefined, topLevel?: Difficulty): boolean {
+  return !!s && s.attempts >= MIN_ATTEMPTS_FOR_MASTERY && s.rating >= masteryBar(topLevel);
 }
 
 /** Difficulty a learner should see next: slightly above current ability ("desirable difficulty"). */

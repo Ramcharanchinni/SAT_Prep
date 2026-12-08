@@ -10,8 +10,8 @@ export type TodayPlan =
   | { kind: 'rest'; title: string; detail: string };
 
 /** Due reviews come first (they are time-sensitive), then the top recommended skill. */
-export function todayPlan(state: AppState, skills: Skill[], domains: Domain[], now = new Date()): TodayPlan {
-  const due = dueReviews(state.review, now).length;
+export function todayPlan(state: AppState, skills: Skill[], domains: Domain[], now = new Date(), has?: (questionId: string) => boolean): TodayPlan {
+  const due = dueReviews(state.review, now, has).length;
   if (due > 0) {
     return { kind: 'review', count: due, title: `Review ${due} missed question${due === 1 ? '' : 's'}`, detail: 'These are due today. Getting them right now makes them stick.' };
   }

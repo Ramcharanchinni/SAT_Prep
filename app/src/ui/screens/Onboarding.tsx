@@ -4,11 +4,13 @@ import { useApp } from '../store';
 import { Card } from '../components/Bits';
 import { Icon } from '../components/Icon';
 import { RestoreFromCode, useServerAvailable } from '../components/Sharing';
+import { Scene } from '../components/Scene';
 import { ThemePicker } from '../components/ThemePicker';
+import { STAGES } from '../../content';
 import { ensureIdentity } from '../sync';
 
 export function Onboarding() {
-  const { update, go } = useApp();
+  const { update, go, account, signOut } = useApp();
   const [nickname, setNickname] = useState('');
   const [grade, setGrade] = useState<9 | 10 | 11 | 12>(9);
   const [target, setTarget] = useState(1500);
@@ -23,10 +25,12 @@ export function Onboarding() {
     const n = sanitizeNickname(nickname);
     if (!n.ok) { setError(n.error); return; }
     if (!consent) { setError('Please confirm the privacy notice to continue.'); return; }
-    if (share) ensureIdentity();
+    // Sharing is optional, so a problem setting it up must never stop a student from starting.
+    let sharing = share;
+    if (share) { try { ensureIdentity(); } catch { sharing = false; } }
     update((s) => ({
       ...s,
-      settings: { ...s.settings, syncEnabled: share },
+      settings: { ...s.settings, syncEnabled: sharing },
       profile: { nickname: n.value, grade, targetScore: validateTargetScore(target), dailyMinutes: validateDailyMinutes(minutes), testDate: testDate || undefined, createdAt: new Date().toISOString() },
     }));
     go(withDiagnostic ? { name: 'session', kind: 'diagnostic' } : { name: 'home' });
@@ -34,11 +38,14 @@ export function Onboarding() {
 
   return (
     <div className="onboard">
-      <div className="hero">
-        <div className="logo-big"><Icon name="mountain" size={64} /></div>
-        <h1>SAT Ascend</h1>
-        <p>A step-by-step climb from 9th-grade foundations to a <b>1500+</b> SAT score.</p>
-      </div>
+      <section className="hero welcome">
+        <div className="hero-art"><Scene stages={STAGES} unlocked={1} /></div>
+        <div className="hero-side">
+          <div className="eyebrow">Five camps to the summit</div>
+          <h1>SAT Ascend</h1>
+          <p>A step-by-step climb from 9th-grade foundations to a <b>1500+</b> SAT score.</p>
+        </div>
+      </section>
       <Card>
         <h2>Set up your climb</h2>
         <label>Nickname (no real names or emails)
@@ -69,9 +76,11 @@ export function Onboarding() {
           <ThemePicker />
         </div>
         <div className="notice">
-          <b><Icon name="lock" size={16} /> Privacy:</b> SAT Ascend saves your progress on this device. We never ask for your real name, email, school or location.
-          If you are under 13, use this app with a parent or guardian.
-          {server && (
+          <p><b><Icon name="lock" size={16} /> Privacy:</b> {account
+            ? 'SAT Ascend saves your progress on this device and to your account, so it follows you to any device you sign in on and your teacher can follow it.'
+            : 'SAT Ascend saves your progress on this device.'} We never ask for your real name, email, school or location.
+          If you are under 13, use this app with a parent or guardian.</p>
+          {server && !account && (
             <label className="check"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Share my progress with my teacher or parent. This sends my nickname, grade, goal and results to the class server. (Optional, and you can change it in Settings.)</label>
           )}
           <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I understand and agree.</label>
@@ -79,10 +88,11 @@ export function Onboarding() {
         {error && <div className="err">{error}</div>}
         <div className="row gap wrap end">
           <button className="secondary" onClick={() => start(false)}>Start at Stage 1</button>
-          <button className="primary" onClick={() => start(true)}>Take 12-question placement check →</button>
+          <button className="primary" onClick={() => start(true)}>Take the placement check →</button>
         </div>
       </Card>
-      {server && (
+      {account && <p className="muted small center">Signed in as <b>{account.username}</b>. <button type="button" className="ghost small-btn" onClick={() => signOut()}>Not you? Sign out</button></p>}
+      {server && !account && (
         <Card>
           <details className="restore-details">
             <summary>Already use SAT Ascend on another device?</summary>

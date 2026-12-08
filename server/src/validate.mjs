@@ -10,7 +10,7 @@ const NICK = /^[\p{L}\p{N} _.-]{2,20}$/u;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const PHONE = /(\d[\s-]?){7,}/;
 const TEST_KINDS = new Set(['diagnostic', 'checkpoint', 'mock-rw', 'mock-math']);
-const MAX = { skills: 200, tests: 2000, days: 1500, attempts: 2000, review: 5000 };
+const MAX = { skills: 200, tests: 2000, days: 1500, attempts: 2000, review: 5000, firstTries: 5000 };
 
 export const isStudentId = (v) => typeof v === 'string' && UUID.test(v);
 export const isToken = (v) => typeof v === 'string' && TOKEN.test(v);
@@ -28,6 +28,29 @@ export function cleanNickname(raw) {
   const v = raw.trim().replace(/\s+/g, ' ');
   if (!NICK.test(v) || EMAIL.test(v) || PHONE.test(v)) fail('Nickname is not allowed.');
   return v;
+}
+
+const USERNAME = /^[a-z0-9][a-z0-9._-]{2,19}$/;
+
+/**
+ * A username is how a student signs in, and it is all the server knows them by. The pattern has
+ * no "@", so an email address cannot be used, and a run of digits that looks like a phone number is refused.
+ */
+export function cleanUsername(raw) {
+  if (typeof raw !== 'string') fail('Username is missing.');
+  const v = raw.trim().toLowerCase();
+  if (!USERNAME.test(v)) fail('A username is 3 to 20 letters, digits, dots, hyphens or underscores, and starts with a letter or digit.');
+  if (PHONE.test(v)) fail('For your privacy, do not use a phone number as your username.');
+  return v;
+}
+
+/** Length is what makes a password strong, so there are no rules about symbols or capitals. */
+export function cleanPassword(raw, username) {
+  if (typeof raw !== 'string' || !raw) fail('Password is missing.');
+  if (raw.length < 8) fail('A password needs at least 8 characters.');
+  if (raw.length > 128) fail('A password can be at most 128 characters.');
+  if (username && raw.toLowerCase() === username) fail('Do not use your username as your password.');
+  return raw;
 }
 
 /** body = { state: AppState, summary: {...} } as sent by the app. */
@@ -74,6 +97,8 @@ export function toRecord(id, tokenHash, body, now = new Date()) {
   const attempts = Array.isArray(state.attempts) ? state.attempts : fail('state.attempts must be a list.');
   if (attempts.length > MAX.attempts) fail('Too many attempts.');
   if (Array.isArray(state.review) && state.review.length > MAX.review) fail('Review queue is too long.');
+  // The app's record of each question's first answer. It is stored as sent; only its size is bounded here.
+  if (state.firstTries !== undefined && Object.keys(obj(state.firstTries, 'state.firstTries')).length > MAX.firstTries) fail('First-try record is too long.');
   let lastActive = null;
   for (const a of attempts) {
     const at = isoOrNull(a?.at);

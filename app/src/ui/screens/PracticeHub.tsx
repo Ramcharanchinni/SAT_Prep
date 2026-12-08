@@ -1,4 +1,4 @@
-import { DOMAINS, SKILLS } from '../../content';
+import { DOMAINS, hasQuestion, SKILLS } from '../../content';
 import { mastery } from '../../core/mastery';
 import { dueReviews } from '../../core/review';
 import { useApp } from '../store';
@@ -7,13 +7,13 @@ import { Icon } from '../components/Icon';
 
 export function PracticeHub() {
   const { state, go } = useApp();
-  const due = dueReviews(state.review).length;
+  const due = dueReviews(state.review, new Date(), hasQuestion).length;
   return (
     <div className="page">
-      <header className="page-head"><div><h1>Practice</h1><p className="muted">Pick any unlocked skill. Questions adapt to your level, aiming slightly above your current ability.</p></div></header>
+      <header className="page-head"><div><div className="eyebrow">On the trail</div><h1>Practice</h1><p className="muted">Pick any unlocked skill. Questions adapt to your level, aiming slightly above your current ability.</p></div></header>
       <Card>
         <div className="row between wrap gap">
-          <div><h2><Icon name="loop" /> Spaced review</h2><p className="muted small">Missed questions come back after 1, 3, 7 and 14 days, until you get them right.</p></div>
+          <div className="stack"><h2><Icon name="loop" /> Spaced review</h2><p className="muted small">Missed questions come back after 1, 3, 7 and 14 days, until you get them right.</p></div>
           <button className="primary" disabled={!due} onClick={() => go({ name: 'session', kind: 'review' })}>{due ? `Review ${due} due` : 'Nothing due'}</button>
         </div>
       </Card>
@@ -28,8 +28,8 @@ export function PracticeHub() {
                 return (
                   <div key={s.id} className={`skill-row ${locked ? 'locked' : ''}`}>
                     <span className="skill-row-name">{locked && <Icon name="lock" size={14} label="Locked" />} {s.name}</span>
-                    <span className="skill-row-bar"><Bar value={mastery(state.skills[s.id])} /></span>
-                    <button className="ghost small-btn" disabled={locked} onClick={() => go({ name: 'session', kind: 'practice', skillId: s.id })}>Go</button>
+                    <span className="skill-row-bar"><Bar value={mastery(state.skills[s.id], s.topLevel)} /></span>
+                    <button className="secondary small-btn" disabled={locked} onClick={() => go({ name: 'session', kind: 'practice', skillId: s.id })}>Go</button>
                   </div>
                 );
               })}

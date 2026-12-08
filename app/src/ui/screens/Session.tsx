@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { QUESTIONS, questionById, SKILLS, skillById, STAGES } from '../../content';
-import { buildCheckpoint, buildDiagnostic, buildPractice, maxPlacementForGrade, placementFromDiagnostic } from '../../core/adaptive';
+import { domainById, QUESTIONS, questionById, SKILLS, skillById, STAGES } from '../../content';
+import { buildCoursePractice } from '../../core/courses';
+import { arrangeAll, buildCheckpoint, buildDiagnostic, buildPractice, maxPlacementForGrade, placementFromDiagnostic } from '../../core/adaptive';
 import { checkpointPassed, CHECKPOINT_PASS_RATE } from '../../core/guardrails';
 import { dueReviews } from '../../core/review';
 import { applyPlacement, recordTest } from '../../core/session';
@@ -11,20 +12,22 @@ import { Results } from './Results';
 
 type Kind = Extract<Route, { name: 'session' }>['kind'];
 
-export function Session({ kind, skillId, stage }: { kind: Kind; skillId?: string; stage?: number }) {
+export function Session({ kind, skillId, stage, domainId }: { kind: Kind; skillId?: string; stage?: number; domainId?: string }) {
   const { state, update, go } = useApp();
-  const [questions] = useState<Question[]>(() => {
+  const [questions] = useState<Question[]>(() => arrangeAll(pick()));
+  function pick(): Question[] {
     switch (kind) {
       case 'practice': return buildPractice(skillId!, state, QUESTIONS, 5);
       case 'review': return dueReviews(state.review).map((r) => questionById.get(r.questionId)).filter((q): q is Question => !!q).slice(0, 10);
       case 'checkpoint': return buildCheckpoint(stage as StageId, SKILLS, QUESTIONS);
       case 'diagnostic': return buildDiagnostic(QUESTIONS);
+      case 'course': return buildCoursePractice(domainId!, state, SKILLS, QUESTIONS);
     }
-  });
+  }
   const [results, setResults] = useState<PlayerResult[] | null>(null);
   const [outcome, setOutcome] = useState<{ passed?: boolean; placement?: StageId }>({});
 
-  const title = kind === 'practice' ? `Practice: ${skillById.get(skillId!)?.name}` : kind === 'review' ? 'Spaced review' : kind === 'checkpoint' ? `Stage ${stage} checkpoint` : 'Placement check';
+  const title = kind === 'practice' ? `Practice: ${skillById.get(skillId!)?.name}` : kind === 'review' ? 'Spaced review' : kind === 'checkpoint' ? `Stage ${stage} checkpoint` : kind === 'course' ? `Mixed practice: ${domainById.get(domainId!)?.name ?? 'Course'}` : 'Placement check';
   const mode = kind === 'checkpoint' || kind === 'diagnostic' ? 'test' : 'learn';
 
   if (!questions.length) {
@@ -55,7 +58,7 @@ export function Session({ kind, skillId, stage }: { kind: Kind; skillId?: string
       const st = STAGES[(outcome.placement ?? 1) - 1];
       headline = <div><h2>Placement: Stage {st.id}, {st.name}</h2><p>{st.id > 1 ? 'Earlier stages stay open, so you can revisit any foundation at any time.' : 'Starting at the foundations builds the strongest base for 1500+.'}</p></div>;
     }
-    return <Results title={title} results={results} headline={headline} onDone={() => go(kind === 'checkpoint' ? { name: 'course' } : { name: 'home' })} />;
+    return <Results title={title} results={results} headline={headline} onDone={() => go(kind === 'checkpoint' ? { name: 'course' } : kind === 'course' && domainId ? { name: 'subject', domainId } : { name: 'home' })} />;
   }
 
   return <QuestionPlayer title={title} questions={questions} mode={mode} onFinish={finish} onExit={() => go({ name: 'home' })} />;
