@@ -198,7 +198,7 @@ A student's status is worked out from when they were last active:
 | Slowing down | Last active between 3 and 7 days ago. |
 | Inactive | Not active for more than 7 days. |
 
-An estimated score is shown only once a student has answered 10 questions. It is built from each question's first answer only and stops at what the course's questions can measure, 1520 at present, and at one level beyond the hardest questions the student has tried. A figure the student has reached a limit on may really be higher.
+An estimated score is shown only once a student has answered 10 questions. It is built from each question's first answer only and stops at what the course's questions can measure, 1560 at present, and at one level beyond the hardest questions the student has answered right. A figure the student has reached a limit on may really be higher.
 
 Mastery percentages in the dashboard are on the full scale for every skill. The app measures each skill against its own hardest questions, so a skill a student has mastered there can read as about 60% here.
 

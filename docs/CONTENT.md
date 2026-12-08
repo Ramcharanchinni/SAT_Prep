@@ -173,8 +173,8 @@ The second set of built-in questions ([questions-math-2.ts](../app/src/content/q
 
 1. **Write to the real test's outline.** The topics come from the College Board's published description of the digital SAT. The questions themselves are original: real test questions are copyrighted and must never be copied or paraphrased into this project.
 2. **Solve blind.** Someone who has not seen the answer key solves every question from scratch. Math is checked by computation, with all four choices tested. Reading and Writing questions are solved by two people independently. A question is kept only if every checker reproduces the key.
-3. **Rate blind.** The same checkers rate each question's level without seeing the author's label. One checker: the lower of the two labels stands. Two checkers: the middle of the three. In the December 2026 set the authors labelled 69 of 150 questions level 5 and the checkers agreed on 3.
-4. **Drop what is arguable.** If a checker can defend a second choice, the question is fixed and re-checked, or dropped.
+3. **Rate blind.** The same checkers rate each question's level without seeing the author's label. One checker: the lower of the two labels stands. Two checkers: the middle of the three, except that level 5, which opens the top of the score scale, stands only when both checkers gave it. In the December 2026 set the authors labelled 104 of 192 questions level 5; 10 stand at level 5, all in Math, and no Reading and Writing question was rated 5 by both checkers.
+4. **Drop what is arguable.** If a checker can defend a second choice, the question is fixed and re-checked, or dropped. Three of the 192 were dropped this way.
 5. **Check the teaching text.** With the keys settled, a checker reads every hint, explanation and wrong-choice note against the question.
 6. **Run the tests.** They check the format rules above and that no two questions are near-copies of each other.
 

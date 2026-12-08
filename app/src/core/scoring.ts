@@ -5,9 +5,10 @@
 //   1. Only first tries count. Answering the same question again, however often, changes nothing,
 //      so the estimate cannot be raised by memorising the bank.
 //   2. It stops at what the bank can vouch for: the level of the hardest questions the bank holds.
-//   3. It stops at what the student has faced. Doing well on medium questions cannot, by itself,
-//      produce a top score: the estimate goes at most one level beyond the questions answered, and
-//      the top of the scale opens only after a real sample of the hardest questions.
+//   3. It stops at what the student has shown. Doing well on medium questions cannot, by itself,
+//      produce a top score: the estimate goes at most one level beyond the hardest questions the
+//      student has answered RIGHT, and the top of the scale opens only after a real number of right
+//      answers at the hardest level. Trying hard questions and missing them opens nothing.
 // When either limit is what holds the number down, the app says so instead of guessing.
 // It is a guide for study, not a prediction of an official score. It has not been checked against
 // real test results.
@@ -26,7 +27,7 @@ export interface SectionEstimate {
   ceiling: number;
   /** True when a limit, not the student's answers, set the score: their real level may be higher. */
   atCeiling: boolean;
-  /** 'untested': the student has not yet faced hard enough questions. 'course': the bank has none harder. */
+  /** 'untested': the student has not yet answered hard enough questions right. 'course': the bank has none harder. */
   limit: Limit;
 }
 
@@ -36,9 +37,9 @@ export const MIN_ANSWERS_FOR_ESTIMATE = 10;
 export const PRIOR_SD = 200;
 /** The bank "covers" a level once a section holds this many questions at that level or above. */
 export const MIN_QUESTIONS_AT_LEVEL = 8;
-/** A student has "faced" a level once they have this many first tries at that level or above. */
-export const MIN_TRIES_AT_LEVEL = 3;
-/** The top of the scale needs this many questions at the hardest level: in the bank, and answered by the student. */
+/** A student has "shown" a level once they have this many right first tries at that level or above. */
+export const MIN_RIGHT_AT_LEVEL = 3;
+/** The top of the scale needs this many questions at the hardest level: in the bank, and answered right by the student. */
 export const MIN_HARDEST_FOR_TOP = 8;
 /** The rating that earns the very top of the scale: the hardest questions answered right about three times in four. */
 export const TOP_SCORE_RATING = 1650;
@@ -121,25 +122,26 @@ export function sectionCeiling(section: Section, questions: Question[]): number 
 
 /**
  * The most a student's own record can vouch for: one level beyond the hardest level they have
- * faced. `tries` is the number of first tries at each level, indexed by level.
+ * shown. `right` is the credit earned on first tries at each level, indexed by level: a question
+ * answered right without hints counts 1, with hints less, and a miss counts nothing.
  */
-export function testedCeiling(tries: number[]): number {
-  return ceilingFor(tries, MIN_TRIES_AT_LEVEL);
+export function testedCeiling(right: number[]): number {
+  return ceilingFor(right, MIN_RIGHT_AT_LEVEL);
 }
 
 export function estimateSection(section: Section, state: AppState, questions: Question[]): SectionEstimate {
   const byId = new Map(questions.map((q) => [q.id, q]));
   const results: { rating: number; credit: number }[] = [];
-  const tries = [0, 0, 0, 0, 0, 0];
+  const right = [0, 0, 0, 0, 0, 0];
   for (const [id, credit] of Object.entries(state.firstTries ?? {})) {
     const q = byId.get(id);
     // A question that is not in the bank right now (a pack that has not loaded) is left out.
     if (!q || sectionOf(q) !== section) continue;
     results.push({ rating: questionRating(q.difficulty), credit });
-    tries[q.difficulty]++;
+    right[q.difficulty] += credit;
   }
   const ceiling = sectionCeiling(section, questions);
-  const tested = testedCeiling(tries);
+  const tested = testedCeiling(right);
   const cap = Math.min(ceiling, tested);
   const uncapped = ratingToScore(abilityFrom(results));
   const confidence = results.length < 15 ? 'low' : results.length < 60 ? 'medium' : 'high';

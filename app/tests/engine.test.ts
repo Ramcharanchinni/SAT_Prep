@@ -278,8 +278,20 @@ describe('adaptive selection & scoring', () => {
     // And facing the hardest questions is not enough: they have to be answered right.
     const missed = estimateSection('math', answerOnce(math(ALL_LEVELS), (q) => q.difficulty < 5), bank);
     expect(missed.score).toBeLessThan(760);
-    expect(missed.limit).toBe('none');
     expect(testedCeiling([0, 0, 0, 0, 0, 0])).toBeLessThan(300);
+    expect(testedCeiling([0, 0, 0, 0, 40, 0])).toBe(760);  // any number right at level 4 stops at 760
+    expect(testedCeiling([0, 0, 0, 0, 40, 7])).toBe(760);  // seven right at level 5 is not yet enough
+    expect(testedCeiling([0, 0, 0, 0, 40, 8])).toBe(800);
+  });
+  it('in the course\'s own bank, missing every hardest question keeps a student out of the top range, however many others are right', () => {
+    const math = QUESTIONS.filter((q) => q.skillId.startsWith('m-'));
+    expect(math.filter((q) => q.difficulty === 5).length).toBeGreaterThanOrEqual(8);
+    const est = estimateSection('math', answerOnce(math, (q) => q.difficulty < 5), QUESTIONS);
+    expect(est.score).toBeLessThanOrEqual(760);
+    expect(est.limit).toBe('untested');
+    const all = estimateSection('math', answerOnce(math, () => true), QUESTIONS);
+    expect(all.score).toBe(800);
+    expect(all.atCeiling).toBe(false);
   });
   it('repeating a question, however often, never raises the estimate', () => {
     const some = QUESTIONS.filter((q) => q.skillId.startsWith('m-')).slice(0, 20);

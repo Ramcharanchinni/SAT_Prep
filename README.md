@@ -23,7 +23,7 @@ This repository also holds **Classic SAT Prep** ([classic/](classic/)), a separa
 | Subject courses | The same skills grouped by subject, with the student's highest-value subjects ranked first. |
 | Tests | A short placement check, a 10-question checkpoint at the end of each stage (80% to pass), and timed two-module mini-tests that route to a harder or easier second module like the real exam. |
 | Review | Missed questions come back after 1, 3, 7 and 14 days until the student gets them right. |
-| Progress | An estimated score on an altimeter dial, mastery per skill, streaks, 16 badges drawn as stitched patches and a 14-day study chart. The estimate counts only a student's first try at each question, and stops at what the course's questions can measure (1520 at present) and at one level beyond the hardest questions the student has tried. |
+| Progress | An estimated score on an altimeter dial, mastery per skill, streaks, 16 badges drawn as stitched patches and a 14-day study chart. The estimate counts only a student's first try at each question, and stops at what the course's questions can measure (1560 at present) and at one level beyond the hardest questions the student has answered right. |
 | Motivation | Three daily quests, a trail rank that grows with every question tried, an in-a-row streak during practice, and keyboard shortcuts for answering. |
 | New questions | Extra questions arrive as *content packs*: JSON files the app downloads by itself, so the question bank grows without a new release. |
 | Look | The app is drawn as a trail map: a mountain panorama on Home, the course as a route of camps and waypoints, buttons like painted signs. Twelve colour themes, nine light and three dark, repaint all of it, and every one is tested for readable contrast. |
@@ -31,7 +31,7 @@ This repository also holds **Classic SAT Prep** ([classic/](classic/)), a separa
 | Accounts | Optional, and chosen by whoever runs the server. A student signs in with a username and a password, with no email address, and finds their progress on any device. A recovery code, or the teacher, resets a forgotten password. |
 | Privacy | A nickname only. The app never asks for a real name, email, school or location. Without accounts, sharing with a teacher is off unless the student turns it on. |
 
-Size of the course on 2026-12-07: 5 stages, 8 subject areas, 27 skills, 262 built-in questions and 42 more in the first content pack (*November 2026*). Every answer key has been confirmed by a checker who solved the question without seeing it.
+Size of the course on 2026-12-07: 5 stages, 8 subject areas, 27 skills, 302 built-in questions and 42 more in the first content pack (*November 2026*). Every answer key has been confirmed by a checker who solved the question without seeing it.
 
 ## Quick start
 
