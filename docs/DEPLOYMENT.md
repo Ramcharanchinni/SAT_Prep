@@ -19,6 +19,7 @@ Related documents: [SERVER.md](SERVER.md) is the reference for every server sett
 9. [Phones and tablets](#9-phones-and-tablets)
 10. [Backups, updates and going back a version](#10-backups-updates-and-going-back-a-version)
 11. [Before you invite students](#11-before-you-invite-students)
+12. [The app on GitHub Pages](#12-the-app-on-github-pages)
 
 ## 1. What you are publishing
 
@@ -34,7 +35,7 @@ It keeps everything it knows in one folder, `/data`: a SQLite database file and,
 
 There are two simpler ways to publish, which this guide does not cover further:
 
-- **The app with no server.** Upload the `app/dist` folder to any static file host. Students get the whole course, saved on their own device, with no sign-in, no dashboard and nothing for you to run.
+- **The app with no server.** Upload the `app/dist` folder to any static file host. Students get the whole course, saved on their own device, with no sign-in, no dashboard and nothing for you to run. This repository does that on GitHub Pages; see [section 12](#12-the-app-on-github-pages).
 - **Classic SAT Prep**, the separate paper-format site, is static files only. Upload `classic/dist` to any static file host.
 
 ## 2. What the pipeline does
@@ -293,3 +294,32 @@ Students' devices fetch the new app by themselves on their next visit.
 - [ ] Only one copy of the app is running.
 - [ ] You have written a short privacy notice and linked it where students and parents will see it. It should say who runs the site, what is stored (a username, a scrambled form of the password that cannot be turned back into it, a nickname, a grade, a target score and study progress), that nothing is sold or shared, how to delete an account (in the app's Settings, or by asking you), and how to reach you.
 - [ ] You have checked which rules apply to you. Laws about children's data differ by country and by age: in the United States, COPPA covers children under 13; in the European Union and the United Kingdom, data protection law applies to everyone and sets an age below which a parent must agree; and schools often have rules of their own. This guide is not legal advice.
+
+## 12. The app on GitHub Pages
+
+GitHub can host the student app itself, free, at a public address. This is the app **with no server**: students get the whole course and it installs and works offline, but there is no sign-in, no teacher dashboard, and progress stays on each student's own device. It is the quickest way to put the course in front of people, and it can run alongside a server deployment.
+
+The workflow [.github/workflows/pages.yml](../.github/workflows/pages.yml) does the work. On every change to `main` it installs, runs the app's tests, builds the app, and publishes the result. If the tests fail, nothing is published.
+
+**Turn it on, once.** GitHub does not publish anything until you allow it:
+
+1. On GitHub, open the repository's *Settings*, then *Pages*.
+2. Under *Build and deployment*, set *Source* to **GitHub Actions**.
+
+Until you do this the workflow fails with a message saying Pages is not enabled. That is harmless and does not affect the other checks.
+
+**Then merge to `main`.** The site appears at:
+
+```
+https://ramcharanchinni.github.io/SAT_Prep/
+```
+
+The address is also shown on the workflow run, and under *Settings*, *Pages*. To publish again without a new change, open the *Actions* tab, choose *Publish to GitHub Pages* and press *Run workflow*.
+
+Things to know:
+
+- **The address is public.** Anyone who has it can use the app. Nothing a student does there reaches you: there is no server to send it to.
+- **Updates reach students by themselves**, as with any deployment of the app.
+- **A custom domain** can be set under *Settings*, *Pages*. The app works from any address or folder.
+- **Classic SAT Prep is not published by this workflow.** It is a separate static site; publish `classic/dist` the same way if you want it online.
+

@@ -34,6 +34,7 @@ Everything is defined in [app/src/content/](../app/src/content/):
 | [curriculum.ts](../app/src/content/curriculum.ts) | The stages, the domains with their exam weights, and every skill with its lesson. |
 | [questions-math.ts](../app/src/content/questions-math.ts) | Built-in Math questions. |
 | [questions-rw.ts](../app/src/content/questions-rw.ts) | Built-in Reading & Writing questions, with their passages. |
+| [questions-math-2.ts](../app/src/content/questions-math-2.ts), [questions-rw-2.ts](../app/src/content/questions-rw-2.ts) | The second set of built-in questions: the hard tier, with ids that start `h-`. |
 | [index.ts](../app/src/content/index.ts) | Combines the two question files into the question bank. No content of its own. |
 
 The skills and their ids, which you will need when writing questions:
@@ -159,12 +160,25 @@ The first group is checked automatically; a question that breaks one fails the t
 2. **Make each wrong choice a real mistake.** A good distractor is what a student gets from a specific error. Then `whyWrong` can name that error, which is the most useful feedback the app gives.
 3. **Hints should teach, not tell.** The first hint points at where to look. The last can show the first step. No hint should state the answer.
 4. **Explanations show the steps and check the result.** Where it fits, end by substituting the answer back.
-5. **Set difficulty honestly, on the real exam's scale.** The engine relies on it to pick questions, to move a student's rating, and to decide how high a score the app is allowed to show. As a guide: 1 is a single direct step; 2 is one idea with a small twist; 3 is a typical SAT question; 4 is a hard question that combines two ideas or hides its structure; 5 is the hardest kind found in the harder second module. A clean textbook exercise is at most a 3, however advanced its topic. When in doubt, label lower: a review on 2026-12-01 found 39 questions labelled two or more levels too high, and after correction the bank holds no level-5 questions and eleven at level 4.
+5. **Set difficulty honestly, on the real exam's scale.** The engine relies on it to pick questions, to move a student's rating, and to decide how high a score the app is allowed to show. As a guide: 1 is a single direct step; 2 is one idea with a small twist; 3 is a typical SAT question; 4 is a hard question that combines two ideas or hides its structure; 5 is the hardest kind found in the harder second module. A clean textbook exercise is at most a 3, however advanced its topic. When in doubt, label lower: a review on 2026-12-01 found 39 questions labelled two or more levels too high. The level that ships is never the author's alone; see *How new questions are checked* below.
 6. **Reading and Writing questions follow the real test's format.** One passage of **25 to 150 words** per question. At most one blank. For a conventions question, each choice is the words on either side of the blank with its punctuation, such as `early; he`, never a bare mark or "(no punctuation)". Wrong choices must be real words and tempting for a reason. A test checks the length, the single blank and the choices.
 7. **Keep to the skill.** A question should mainly test the skill it is filed under, because its result changes that skill's mastery.
 8. **List the short decimal forms of a grid-in answer that does not end.** A typed answer is accepted when it is within 0.0001 of any answer you list. Exact forms therefore need only one entry: with `"1/8"` listed, `.125` and `0.125` are accepted too. A repeating decimal is different, because a student may shorten it to fit five characters. With only `"2/3"` listed, `.6667` is accepted but `0.667` is not. List those forms yourself: `["2/3", "0.666", "0.667"]`.
 9. **Use the proper characters**: `−` for minus in displayed text, `×` for multiplication, and superscripts such as `x²`. In a grid-in `answer`, use the plain hyphen `-`; that is what students type.
 10. **Keep it suitable for 13- to 18-year-olds** and free of anything that identifies a real private person.
+
+### How new questions are checked
+
+The second set of built-in questions ([questions-math-2.ts](../app/src/content/questions-math-2.ts) and [questions-rw-2.ts](../app/src/content/questions-rw-2.ts), December 2026) set the method. Use it for every new batch.
+
+1. **Write to the real test's outline.** The topics come from the College Board's published description of the digital SAT. The questions themselves are original: real test questions are copyrighted and must never be copied or paraphrased into this project.
+2. **Solve blind.** Someone who has not seen the answer key solves every question from scratch. Math is checked by computation, with all four choices tested. Reading and Writing questions are solved by two people independently. A question is kept only if every checker reproduces the key.
+3. **Rate blind.** The same checkers rate each question's level without seeing the author's label. One checker: the lower of the two labels stands. Two checkers: the middle of the three. In the December 2026 set the authors labelled 69 of 150 questions level 5 and the checkers agreed on 3.
+4. **Drop what is arguable.** If a checker can defend a second choice, the question is fixed and re-checked, or dropped.
+5. **Check the teaching text.** With the keys settled, a checker reads every hint, explanation and wrong-choice note against the question.
+6. **Run the tests.** They check the format rules above and that no two questions are near-copies of each other.
+
+The checkers for the December 2026 set were AI models working independently of the authors. An experienced SAT teacher's review, and real students' results, are still the better test of difficulty.
 
 ## 5. Publishing a content pack
 

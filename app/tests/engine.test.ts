@@ -5,7 +5,7 @@ import { checkpointPassed, isRapidGuessing, isSprCorrect, sanitizeNickname, vali
 import { INITIAL_RATING, isMastered, mastery, masteryBar, targetDifficulty, updateSkill } from '../src/core/mastery';
 import { recommend } from '../src/core/recommender';
 import { dueReviews, scheduleReview } from '../src/core/review';
-import { abilityFrom, estimateReady, estimateSection, estimateTotal, MIN_ANSWERS_FOR_ESTIMATE, scaleAdaptiveTest, sectionCeiling } from '../src/core/scoring';
+import { abilityFrom, estimateReady, estimateSection, estimateTotal, MIN_ANSWERS_FOR_ESTIMATE, scaleAdaptiveTest, sectionCeiling, testedCeiling } from '../src/core/scoring';
 import { recordAnswer, recordTest } from '../src/core/session';
 import { defaultState, loadState, migrate, streakDays } from '../src/core/storage';
 import type { Difficulty, Question } from '../src/core/types';
@@ -240,19 +240,46 @@ describe('adaptive selection & scoring', () => {
     expect(half.total).toBeGreaterThan(base.total);
     expect(perfect.total).toBeGreaterThan(half.total);
     expect(perfect.total).toBe(perfect.ceiling);
-    expect(perfect.atCeiling).toBe(true);
+    // A plus sign only where a limit held the number down; at the very top of the scale there is nothing above.
+    expect(perfect.atCeiling).toBe(perfect.ceiling < 1600);
+    expect(perfect.limit).toBe(perfect.ceiling < 1600 ? 'course' : 'none');
     expect(perfect.ceiling).toBe(sectionCeiling('rw', QUESTIONS) + sectionCeiling('math', QUESTIONS));
-    expect(half.atCeiling).toBe(false);
   });
-  it('the ceiling is set by the hardest level the bank really holds, and one stray question does not lift it', () => {
-    expect(sectionCeiling('math', bankOf([1, 2, 3]))).toBe(500);
-    expect(sectionCeiling('math', bankOf([1, 2, 3, 4]))).toBe(630);
-    expect(sectionCeiling('math', bankOf(ALL_LEVELS))).toBe(760);
-    const stray = [...bankOf([1, 2, 3]), ...bankOf([5], 1)];
-    expect(sectionCeiling('math', stray)).toBe(500);
-    // As the bank stands, neither section holds level-5 questions, so the course cannot vouch for a top score.
-    expect(sectionCeiling('math', QUESTIONS)).toBeLessThan(700);
-    expect(sectionCeiling('rw', QUESTIONS)).toBeLessThan(700);
+  it('the bank vouches one level beyond what it covers, and for the whole scale only with a real set of the hardest questions', () => {
+    expect(sectionCeiling('math', bankOf([1, 2, 3]))).toBe(630);
+    expect(sectionCeiling('math', bankOf([1, 2, 3, 4]))).toBe(760);
+    expect(sectionCeiling('math', bankOf(ALL_LEVELS))).toBe(800);
+    expect(sectionCeiling('math', [...bankOf([1, 2, 3, 4]), ...bankOf([5], 5)])).toBe(760); // five are not a real set
+    expect(sectionCeiling('math', [...bankOf([1, 2, 3]), ...bankOf([5], 1)])).toBe(630);    // one stray question lifts nothing
+    // The course's own bank covers level 4 in both sections.
+    expect(sectionCeiling('math', QUESTIONS)).toBeGreaterThanOrEqual(760);
+    expect(sectionCeiling('rw', QUESTIONS)).toBeGreaterThanOrEqual(760);
+  });
+  it('doing well on medium questions cannot, by itself, produce a top score', () => {
+    const bank = bankOf(ALL_LEVELS);
+    const math = (levels: number[], each = 12) => bank.filter((q) => q.skillId === 'm-lin-eq' && levels.includes(q.difficulty)).filter((_, i) => i % 12 < each);
+    // Every question up to level 3 right, and nothing harder tried: held one level beyond what was faced.
+    const medium = estimateSection('math', answerOnce(math([1, 2, 3]), () => true), bank);
+    expect(medium.score).toBe(630);
+    expect(medium.atCeiling).toBe(true);
+    expect(medium.limit).toBe('untested');
+    // Level 4 faced as well: the next step opens, but not the top.
+    const hard = estimateSection('math', answerOnce(math([1, 2, 3, 4]), () => true), bank);
+    expect(hard.score).toBe(760);
+    expect(hard.limit).toBe('untested');
+    // A handful of the hardest questions is still not a real sample.
+    const few = estimateSection('math', answerOnce([...math([1, 2, 3, 4]), ...math([5], 5)], () => true), bank);
+    expect(few.score).toBe(760);
+    // Everything right, including a real sample of the hardest: the top of the scale, with no plus sign.
+    const all = estimateSection('math', answerOnce(math(ALL_LEVELS), () => true), bank);
+    expect(all.score).toBe(800);
+    expect(all.atCeiling).toBe(false);
+    expect(all.limit).toBe('none');
+    // And facing the hardest questions is not enough: they have to be answered right.
+    const missed = estimateSection('math', answerOnce(math(ALL_LEVELS), (q) => q.difficulty < 5), bank);
+    expect(missed.score).toBeLessThan(760);
+    expect(missed.limit).toBe('none');
+    expect(testedCeiling([0, 0, 0, 0, 0, 0])).toBeLessThan(300);
   });
   it('repeating a question, however often, never raises the estimate', () => {
     const some = QUESTIONS.filter((q) => q.skillId.startsWith('m-')).slice(0, 20);

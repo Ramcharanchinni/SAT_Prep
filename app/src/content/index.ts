@@ -1,7 +1,9 @@
 import type { Difficulty, Question } from '../core/types';
 import { SKILLS } from './curriculum';
 import { MATH_QUESTIONS } from './questions-math';
+import { MATH_QUESTIONS_2 } from './questions-math-2';
 import { RW_QUESTIONS } from './questions-rw';
+import { RW_QUESTIONS_2 } from './questions-rw-2';
 
 export * from './curriculum';
 
@@ -10,7 +12,7 @@ export * from './curriculum';
  * content packs are loaded (see ui/contentUpdates.ts). The array and the map are
  * extended in place, so every part of the app that holds them sees new questions at once.
  */
-export const QUESTIONS: Question[] = [...MATH_QUESTIONS, ...RW_QUESTIONS];
+export const QUESTIONS: Question[] = [...MATH_QUESTIONS, ...RW_QUESTIONS, ...MATH_QUESTIONS_2, ...RW_QUESTIONS_2];
 export const BUILT_IN_COUNT = QUESTIONS.length;
 export const questionById = new Map(QUESTIONS.map((q) => [q.id, q]));
 

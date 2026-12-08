@@ -28,7 +28,7 @@ All of these rules are pure functions in [app/src/core/](../app/src/core/). For 
 | **Exam weight** | A domain's approximate share of its section's questions on the real test. The weights in each section add up to 1. |
 | **Skill** | One teachable topic, such as *Systems of Linear Equations*. There are 27. Each belongs to one domain and one stage, and has one lesson. |
 | **Stage** | One of five steps in the course. A skill is *unlocked* when its stage is at or below the student's unlocked stage. |
-| **Difficulty** | A whole number from 1 (easiest) to 5 on every question, on the real exam's scale: 3 is a typical question and 5 is the hardest kind in the harder second module. Shown to students as *Level*. As of 2026-12-01 the bank holds no level-5 questions and eleven at level 4. |
+| **Difficulty** | A whole number from 1 (easiest) to 5 on every question, on the real exam's scale: 3 is a typical question and 5 is the hardest kind in the harder second module. Shown to students as *Level*. Levels are set by independent checkers, not by the question's author. As of 2026-12-07 the bank holds 91 questions at level 4 and 3 at level 5. |
 | **Rating** | The engine's estimate of a student's ability in one skill, on a chess-style scale. |
 | **Mastery** | The rating expressed as a percentage from 0 to 100, measured against the hardest questions that skill has. 80% is mastered. |
 | **First try** | A student's result the first time they meet a question. The score estimate is built from first tries only. |
@@ -65,7 +65,7 @@ Every student starts with Stage 1 unlocked. There are two ways to move up.
 
 ### The placement check
 
-Offered at the end of onboarding and again from the Tests screen. It has **up to 12 questions**: for each section, one question at each of difficulties 1, 2, 4 and 5, and two at difficulty 3. A level the bank does not hold is left out, so with no level-5 questions today the check has 10. It runs in test mode, with no hints.
+Offered at the end of onboarding and again from the Tests screen. It has **up to 12 questions**: for each section, one question at each of difficulties 1, 2, 4 and 5, and two at difficulty 3. A level the bank does not hold in a section is left out, so with level-5 questions in Math only, the check has 11 today. It runs in test mode, with no hints.
 
 The result is read one difficulty level at a time, starting from 1, with both sections counted together:
 
@@ -83,7 +83,7 @@ Placement never moves a student down. Earlier stages always stay open.
 Each stage ends with a checkpoint of **10 questions**:
 
 - drawn from the skills of that stage and all earlier ones,
-- limited to questions whose difficulty is within one level of the stage number, or of the hardest level those skills have when that is lower. Today the bank's hardest level is 4, so the Stage 5 checkpoint draws from levels 3 and 4,
+- limited to questions whose difficulty is within one level of the stage number, or of the hardest level those skills have when that is lower,
 - with at least **60%** from the current stage's own skills when enough exist.
 
 A score of **80%** or more passes. Passing the checkpoint of the stage the student is currently on unlocks the next stage. Passing an earlier checkpoint again changes nothing. A checkpoint can be retaken at any time and draws a fresh, reshuffled set.
@@ -187,7 +187,7 @@ scaled = low + (high − low) × raw        rounded to the nearest 10
 
 So the easier route cannot score above 600, and reaching the top of the range requires the harder route, as on the real test.
 
-**A mini-test never reports more than the section's questions can vouch for.** The top of each range stops at the section's *ceiling*, explained in [section 6](#6-estimated-score). Today that is 630, so a perfect mini-test shows **630+**, and the result screen says that a full-length official practice test gives the real picture.
+**A mini-test never reports more than the section's questions can vouch for.** The top of each range stops at the section's *ceiling*, explained in [section 6](#6-estimated-score). Today that is 760, so a perfect mini-test shows **760+**, and the result screen says that a full-length official practice test gives the real picture.
 
 **Which difficulties a module draws from.** Every module is a deliberate mix of levels:
 
@@ -197,7 +197,7 @@ So the easier route cannot score above 600, and reaching the top of the range re
 | Easier Module 2 | 3 | 3 | 2 | | |
 | Harder Module 2 | | | 1 | 4 | 3 |
 
-So Module 1 is a spread around the middle, the easier route steps down, and the harder route is where level-5 questions appear once the bank has some. If the bank runs short at one level, the gap is filled from the module's other levels, so a module always has eight questions. Today that means the harder module is made of level-4 and level-3 questions. The eight are shown from easiest to hardest. The mix lives in `MODULE_MIX`.
+So Module 1 is a spread around the middle, the easier route steps down, and the harder route is where level-5 questions appear once the bank has some. If the bank runs short at one level, the gap is filled from the module's other levels, so a module always has eight questions. Today the harder module is mostly level-4 questions, with level-5 questions in Math only. The eight are shown from easiest to hardest. The mix lives in `MODULE_MIX`.
 
 ## 6. Estimated score
 
@@ -205,37 +205,46 @@ Source: [scoring.ts](../app/src/core/scoring.ts).
 
 The estimate answers one question: going by how the student did the **first time** they met each question, what section score does that point to? It is deliberately separate from mastery. Mastery rewards practice, including repeating questions. The estimate must not, or a student could raise it by memorising the bank.
 
+Three rules keep it honest:
+
+1. **Only first tries count.**
+2. **It stops at what the bank can vouch for.**
+3. **It stops at what the student has faced.** Doing well on medium questions cannot, by itself, produce a top score.
+
 **First tries.** The first time a question is answered, in any kind of session, the app records the credit earned: 0 for wrong, 1 for right without hints, and the same partial credit as in [section 3](#3-mastery) for right with hints. Later answers to that question never change the record. It is kept in the saved state as `firstTries`.
 
 **From first tries to a score**, for each section:
 
 1. Take every first try on a question in that section. Each is a question rating (from its difficulty) and a credit.
 2. Find the ability rating that best explains those results. This uses the same curve as mastery: a student at a question's rating is expected to get it right half the time. Before any evidence, ability is assumed to be near the starting rating of 900, give or take about 200 (`PRIOR_SD`); a few dozen answers outweigh that assumption. The order of the answers does not matter.
-3. `section score = 200 + 600 × (ability − 800) ÷ 700`, limited to 200–800 and rounded to the nearest 10.
-4. If that is above the section's ceiling, show the ceiling.
+3. Turn the rating into a score. Up to the rating of a level-5 question (1450) it is a straight line: `200 + 600 × (ability − 800) ÷ 700`, which gives about 760 at 1450. Above that the line flattens: the last 40 points run from 1450 to 1650, a rating at which the hardest questions are answered right about three times in four. The score is limited to 200–800 and rounded to the nearest 10.
+4. If that is above either limit below, show the limit.
 
 The total is the two section scores added together. A brand-new student is at 290 per section, 580 in total.
 
-**The ceiling.** The app cannot vouch for a level its questions never test. Each section's ceiling is the score of a student who would get that section's **hardest questions right half the time**. "Hardest" is the highest difficulty level with at least two questions in the bank, so one stray question does not lift it.
+**The two limits** work the same way: evidence up to a level vouches for scores **one level beyond it**, and no further.
 
-| Hardest level in the section | Ceiling |
+| Hardest level covered | Limit |
 | --- | --- |
-| 3 | 500 |
-| 4 | 630 |
-| 5 | 760 |
+| 1 | 370 |
+| 2 | 500 |
+| 3 | 630 |
+| 4 | 760 |
+| 5 | 800, the whole scale |
 
-Today both sections stop at level 4, so each ceiling is 630 and the total cannot go above **1260**. A student at the ceiling is shown the score with a plus sign, **1260+**, and is told to take a full-length official practice test, because their real level may be higher. The dial fades the part of the scale above the ceiling. When harder questions are added, the ceiling rises by itself.
+- **What the bank covers.** A section covers a level when it holds at least **8** questions at that level or above. Today both sections cover level 4 but not level 5 (Math has 3 level-5 questions, Reading and Writing none), so each section's limit is 760 and the total cannot go above **1520**. The whole scale opens when a section holds at least 8 level-5 questions.
+- **What the student has faced.** A student has faced a level once they have at least **3** first tries at that level or above. To reach the top of the scale they also need at least **8** first tries at level 5.
 
-What this looks like, from simulated students answering every question in the bank once:
+So a student who gets every easy and medium question right, and has tried nothing harder, is shown 630 per section and no more, however many they answer. Trying level-4 questions opens the range up to 760; a real sample of level-5 questions, answered well, opens the rest.
 
-| First-try record | Estimate |
+**When a limit is what holds the number down**, the score is shown with a plus sign, for example **1260+**, and the app says which limit it is:
+
+| Limit | What the student is told |
 | --- | --- |
-| Everything right | 1260+ |
-| About 85% right on medium questions | 1260+ |
-| About 70% | about 1190 |
-| About 55% | about 1000 |
-| About 40% | about 820 |
-| Everything wrong the first time, then right eight times over | 400 |
+| Not yet faced harder questions | To try harder questions: Level 4 and 5 in practice, or the harder module of a mini-test. |
+| The bank has nothing harder | To take a full-length official practice test, because their real level may be higher. |
+
+The dial fades the part of the scale above what the bank covers.
 
 **Confidence** is a label based on how many first tries the student has in that section:
 
@@ -249,7 +258,7 @@ The total carries the **lower** of its two sections' labels: it is only as trust
 
 **When it is shown.** No estimate appears until the student has answered **10** questions, so nobody is shown a number built on no evidence. Home, Progress and the teacher dashboard all apply the same threshold.
 
-**What it is not.** The estimate is a guide for choosing what to study. It is not a prediction of an official score, and it has never been checked against real test results. The difficulty labels it relies on are a reviewer's judgement, not measurements. The app says on the dial and on mini-test results that an official practice test gives the real picture.
+**What it is not.** The estimate is a guide for choosing what to study. It is not a prediction of an official score, and it has never been checked against real test results. The difficulty levels it relies on are independent checkers' judgements, not measurements from students. The app says on the dial, on the Tests screen and on mini-test results that an official practice test gives the real picture.
 
 ## 7. Spaced review
 
@@ -470,9 +479,11 @@ Feedback is always encouraging. A wrong answer is met with a message such as "Mi
 | Mini-test routing | 60% on Module 1 | `ROUTING_THRESHOLD`, scoring.ts |
 | Mini-test time per question | 71 s (R&W), 95 s (Math) | `PER_Q_SECONDS`, Mock.tsx |
 | Mini-test score ranges | 450–800 harder, 200–600 easier, both stopping at the section's ceiling | `scaleAdaptiveTest`, scoring.ts |
-| Section score | `200 + 600 × (ability − 800) ÷ 700`, from first tries, up to the ceiling | `estimateSection`, scoring.ts |
+| Section score | `200 + 600 × (ability − 800) ÷ 700` up to 760, then flattening to 800 at a rating of 1650; from first tries, up to the two limits | `estimateSection`, `TOP_SCORE_RATING`, scoring.ts |
 | Spread assumed before any evidence | 200 rating points | `PRIOR_SD`, scoring.ts |
-| Section ceiling | the score at the rating of the hardest level with at least 2 questions | `sectionCeiling`, `MIN_QUESTIONS_FOR_CEILING`, scoring.ts |
+| What the bank covers | a level with at least 8 questions at or above it; the limit is one level beyond | `sectionCeiling`, `MIN_QUESTIONS_AT_LEVEL`, scoring.ts |
+| What a student has faced | a level with at least 3 first tries at or above it; the limit is one level beyond | `testedCeiling`, `MIN_TRIES_AT_LEVEL`, scoring.ts |
+| Level-5 questions needed for the top of the scale | 8, in the bank and in the student's first tries | `MIN_HARDEST_FOR_TOP`, scoring.ts |
 | Confidence thresholds | 15 and 60 first tries | `estimateSection`, scoring.ts |
 | First tries kept | up to 5,000 | `MAX_FIRST_TRIES_KEPT`, storage.ts |
 | Answers before an estimate is shown | 10 | `MIN_ANSWERS_FOR_ESTIMATE`, scoring.ts |

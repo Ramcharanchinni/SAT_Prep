@@ -110,10 +110,12 @@ export function Home() {
             <>
               <div className="big-score">{est.total}{est.atCeiling ? '+' : ''}</div>
               <div className="row gap wrap dial-pills"><Pill tone="rw">R&W {est.rw.score}{est.rw.atCeiling ? '+' : ''}</Pill><Pill tone="math">Math {est.math.score}{est.math.atCeiling ? '+' : ''}</Pill></div>
-              {est.atCeiling
-                ? <div className="small muted">You have reached the top of what this course can measure. Take a full-length official practice test to see your real level.</div>
-                : <div className="small muted">{gap > 0 ? `${gap} points to your ${p.targetScore} goal` : 'At or above your goal!'} · confidence: {est.confidence}</div>}
-              <div className="small muted">Counts your first try at each question only. This course can measure up to about {est.ceiling}.</div>
+              {est.limit === 'untested'
+                ? <div className="small muted">You are getting the questions at this level right. Try harder ones (Level 4 and 5 in practice, or the harder module of a mini-test) to see how much higher you go.</div>
+                : est.limit === 'course'
+                  ? <div className="small muted">You have reached the top of what this course can measure. Take a full-length official practice test to see your real level.</div>
+                  : <div className="small muted">{gap > 0 ? `${gap} points to your ${p.targetScore} goal` : 'At or above your goal!'} · confidence: {est.confidence}</div>}
+              <div className="small muted">Counts your first try at each question only.{est.ceiling < 1600 ? ` This course can measure up to about ${est.ceiling}.` : ' An official practice test is still the best measure.'}</div>
             </>
           ) : (
             <>

@@ -105,7 +105,7 @@ export const SKILLS: Skill[] = [
       keyIdeas: [
         'Context clues include contrast words (but, however, although), cause words (because, so) and restatements (that is, in other words).',
         'Predict your own word for the blank BEFORE you look at the choices.',
-        'Positive or negative tone eliminates about half the choices.',
+        'Positive or negative tone eliminates about half the choices.', 'For "most nearly mean" questions, a familiar word often has a less common sense ("arrest" meaning to stop, "plastic" meaning easily shaped). Put each choice into the sentence and keep the one that preserves its meaning.',
       ],
       strategy: ['Cover the choices and read the full text.', 'Put your own simple word in the blank.', 'Pick the choice closest to your word, then reread the sentence with it in place.'],
       workedExample: {
@@ -124,7 +124,7 @@ export const SKILLS: Skill[] = [
       keyIdeas: [
         'The main idea covers the WHOLE passage, not just one sentence.',
         'Correct answers are usually paraphrases, not copied phrases.',
-        'If the passage does not support an answer, eliminate it, however reasonable it sounds.',
+        'If the passage does not support an answer, eliminate it, however reasonable it sounds.', 'In a story or a poem the main idea is rarely stated. Ask what the character does, notices or leaves unsaid, and what changes between the first line and the last.',
       ],
       strategy: ['After reading, summarize the passage in about 10 words.', 'Eliminate choices that are too narrow (only one detail), too broad, or off-topic.', 'Prove your choice with a specific line.'],
       workedExample: {
@@ -145,7 +145,7 @@ export const SKILLS: Skill[] = [
         'IC. IC   |   IC; IC   |   IC, and IC (comma + FANBOYS: for, and, nor, but, or, yet, so).',
         'A comma alone between two ICs is a comma splice. It is always wrong.',
         'A colon comes after a complete IC and introduces an explanation or a list.',
-        'Words like "however" and "therefore" are not FANBOYS. When one of them begins a second independent clause, it needs a semicolon or a period before it and a comma after it ("IC; however, IC"). When it merely interrupts a single clause, it is set off by commas ("The results, however, were mixed"). When it ends the first clause, the semicolon comes after it ("IC, however; IC"). Decide which clause it belongs to by meaning.',
+        'Words like "however" and "therefore" are not FANBOYS. When one of them begins a second independent clause, it needs a semicolon or a period before it and a comma after it ("IC; however, IC"). When it merely interrupts a single clause, it is set off by commas ("The results, however, were mixed"). When it ends the first clause, the semicolon comes after it ("IC, however; IC"). Decide which clause it belongs to by meaning.', 'In a list whose items already contain commas, semicolons separate the items: "Lima, Peru; Quito, Ecuador; and Bogotá, Colombia." This is the one case where the words between semicolons are not full clauses.',
       ],
       strategy: ['Find the punctuation point and ask: "Is the part before it an IC? Is the part after it an IC?"', 'Choose the punctuation that matches the pattern.', 'If two choices do the same job (a period and a semicolon), the question tests something else, so check the rest of the answer.'],
       workedExample: {
@@ -167,7 +167,7 @@ export const SKILLS: Skill[] = [
         'Slope-intercept form: y = mx + b, where m = slope (rate) and b = y-intercept (starting value).',
         'Slope = (y₂ − y₁)/(x₂ − x₁).',
         'Parallel lines have equal slopes. Perpendicular slopes are negative reciprocals (2 and −1/2).',
-        'In context, the slope is the "per unit" amount and the intercept is the value when x = 0.',
+        'In context, the slope is the "per unit" amount and the intercept is the value when x = 0.', 'Standard form: Ax + By = C. The slope is −A/B, the x-intercept is C/A and the y-intercept is C/B. In a word problem, A and B are the amounts per item and C is the total.',
       ],
       strategy: ['Pick two clean points to compute the slope.', 'Use one point to solve for b.', 'When interpreting, say it in a sentence: "Each additional ___ increases ___ by m."'],
       workedExample: {
@@ -187,7 +187,7 @@ export const SKILLS: Skill[] = [
         'Exponent rules (a ≠ 0): aᵐ·aⁿ = aᵐ⁺ⁿ, aᵐ/aⁿ = aᵐ⁻ⁿ, (aᵐ)ⁿ = aᵐⁿ, a⁰ = 1, a⁻ⁿ = 1/aⁿ, a^(1/n) = ⁿ√a (for even n, a must be ≥ 0).',
         'FOIL: (a + b)(c + d) = ac + ad + bc + bd.',
         'Special products: (a + b)² = a² + 2ab + b², and a² − b² = (a − b)(a + b).',
-        'Factor out the GCF first.',
+        'Factor out the GCF first.', 'Rational expressions work like fractions. To add or subtract, rewrite both over a common denominator. To simplify, factor the top and the bottom and cancel common FACTORS, never terms.',
       ],
       strategy: ['Expand everything, then combine like terms.', 'To check equivalence, plug the same number into both expressions. Use 3, not 0, 1 or 2, which can make different expressions agree by coincidence. A mismatch rules a choice out; if two choices still match, try a second number.', 'For "which is equivalent" questions with exponents, convert everything to the same base.'],
       workedExample: {
@@ -207,7 +207,7 @@ export const SKILLS: Skill[] = [
         'Mean = sum ÷ count. So sum = mean × count, which is the key trick for "missing value" questions.',
         'Median = the middle value of the sorted list (the average of the two middle values if the count is even).',
         'Outliers pull the mean toward them. The median barely moves.',
-        'Standard deviation measures spread around the mean: data clustered near the mean has a smaller SD.',
+        'Standard deviation measures spread around the mean: data clustered near the mean has a smaller SD.', 'From a frequency table, the mean is the sum of (value × how many times it occurs) divided by the total count. For the median, count along the table to the middle position.', 'A box plot shows five numbers: minimum, first quartile, median, third quartile and maximum. The range is maximum − minimum, and the middle half of the data lies between the quartiles. A box plot does not show the mean.',
       ],
       strategy: ['Always sort the data before finding the median.', 'Use sum = mean × n for added or removed values.', 'For SD comparisons, ask: "Which set is more spread out from its center?"'],
       workedExample: {
@@ -265,7 +265,7 @@ export const SKILLS: Skill[] = [
         'Subject–verb agreement: find the TRUE subject. Ignore prepositional phrases ("The box of apples IS…").',
         'Pronouns must match their antecedent in number: "the company … its", not "their".',
         'Keep tense consistent with time clues ("in 1990", "currently", "by next year").',
-        'Possessive: its (belongs to it) vs. it\'s (it is). Plural possessive: the students\' books.',
+        'Possessive: its (belongs to it) vs. it\'s (it is). Plural possessive: the students\' books.', 'Every sentence needs a main verb with a tense. An -ing form ("running") or a "to" form ("to run") cannot be the main verb by itself: "The river, running through the valley." is not a sentence.', 'Plural or possessive? No apostrophe for a simple plural (the scientists agree). Apostrophe + s for one owner (the scientist\'s notes), and s + apostrophe for several owners (the scientists\' notes).',
       ],
       strategy: ['Cross out phrases between the subject and the verb.', 'Find the noun the pronoun replaces.', 'Look for time words in the sentence and in nearby sentences.'],
       workedExample: {
@@ -308,7 +308,7 @@ export const SKILLS: Skill[] = [
         'Elimination: add or subtract the equations to cancel a variable.',
         'One solution: different slopes. No solution: same slope, different intercept (parallel). Infinitely many: the same line.',
       ],
-      strategy: ['If a variable already has coefficient 1, substitute.', 'If the coefficients line up, eliminate.', 'Check what the question asks for. If it is an expression such as x + y or 3x − y, adding or subtracting the equations sometimes gives it directly, with no need to find x and y separately.'],
+      strategy: ['If a variable already has coefficient 1, substitute.', 'If the coefficients line up, eliminate.', 'Check what the question asks for. If it is an expression such as x + y or 3x − y, adding or subtracting the equations sometimes gives it directly, with no need to find x and y separately.', 'The test\'s built-in graphing calculator can check a system: graph both equations and read where they cross. Use it to confirm an answer, and be ready to reason without it when the question has a constant such as k.'],
       workedExample: {
         problem: 'Solve: 2x + 3y = 12 and x − y = 1.',
         steps: ['From the second equation, x = y + 1.', '2(y + 1) + 3y = 12 → 5y + 2 = 12 → y = 2.', 'x = 3.'],
@@ -346,9 +346,9 @@ export const SKILLS: Skill[] = [
         'Quadratic formula: x = [−b ± √(b² − 4ac)] / (2a).',
         'Discriminant D = b² − 4ac: D > 0 gives 2 real solutions, D = 0 gives exactly 1 real solution, D < 0 gives no real solutions.',
         'Sum of roots = −b/a. Product of roots = c/a.',
-        'The x-coordinate of the vertex is −b/(2a).',
+        'The x-coordinate of the vertex is −b/(2a).', 'A line and a parabola: set the two expressions for y equal and move everything to one side. The discriminant of that quadratic tells you how many points they share: two, one (the line just touches the parabola) or none.',
       ],
-      strategy: ['Try factoring first: find two numbers that multiply to ac and add to b.', 'If factoring fails, use the formula.', 'Choose the form that shows what the question asks for (vertex, zeros, or y-intercept).'],
+      strategy: ['Try factoring first: find two numbers that multiply to ac and add to b.', 'If factoring fails, use the formula.', 'Choose the form that shows what the question asks for (vertex, zeros, or y-intercept).', 'On the test, graphing a quadratic in the built-in calculator shows its vertex and zeros at once. Questions with an unknown constant are written so that you still have to reason about the discriminant or the vertex.'],
       workedExample: {
         problem: 'Solve x² − 5x − 14 = 0.',
         steps: ['Two numbers that multiply to −14 and add to −5: −7 and 2.', '(x − 7)(x + 2) = 0.', 'x = 7 or x = −2.'],
@@ -425,7 +425,7 @@ export const SKILLS: Skill[] = [
         'f(t) = a·bᵗ, where a = initial value and b = growth factor.',
         'Growth by r%: b = 1 + r/100. Decay by r%: b = 1 − r/100.',
         'Doubling every k years: a·2^(t/k). Halving: a·(1/2)^(t/k).',
-        'Linear: the same DIFFERENCE each step. Exponential: the same RATIO each step.',
+        'Linear: the same DIFFERENCE each step. Exponential: the same RATIO each step.', 'Changing the time unit changes the exponent, not the starting value. A factor of b per year is a factor of b^(1/12) per month, so the model becomes a·b^(m/12) when m is in months.',
       ],
       strategy: ['Identify the initial amount and the factor per period.', 'Watch for changes of period (monthly vs. yearly).', 'For tables, check differences (linear) or ratios (exponential).'],
       workedExample: {
@@ -525,7 +525,7 @@ export const SKILLS: Skill[] = [
         'f(x) + k shifts the graph up by k. f(x − h) shifts it RIGHT by h. −f(x) reflects it over the x-axis.',
         'If p(a) = 0, then (x − a) is a factor of p(x) (Factor Theorem). The remainder of p(x) ÷ (x − a) is p(a).',
         'Radical and rational equations can produce extraneous solutions, so always check.',
-        'Composition: f(g(x)) means apply g first.',
+        'Composition: f(g(x)) means apply g first.', 'Absolute value: |x − a| = b (with b > 0) means x − a = b or x − a = −b, so there are two solutions. |x − a| = 0 has one solution, and |x − a| can never equal a negative number. The graph of y = |x − h| + k is a V with its corner at (h, k).', 'To solve an equation with a square root, isolate the root and square both sides. To solve one with x in a denominator, multiply through by the denominators. Then test every answer in the ORIGINAL equation: a value that makes a denominator zero, or makes a square root equal a negative number, is not a solution.',
       ],
       strategy: ['Translate the transformation into a shift of the key points.', 'For polynomial zeros, use factored forms.', 'Substitute your answers back to catch extraneous solutions.'],
       workedExample: {

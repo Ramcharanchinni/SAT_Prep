@@ -157,6 +157,9 @@ button {
   cursor: pointer; transition: transform .06s, box-shadow .06s, background-color .12s, border-color .12s, filter .12s;
 }
 .primary, .secondary, .danger, .ghost, .start-btn, .nav-item { font: 800 .95rem/1.15 var(--display); text-transform: uppercase; letter-spacing: .06em; }
+/* A link that looks like a button, for the few places that lead out of the app. */
+a.link-btn { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: var(--control); padding: 8px 18px; border: 2px solid var(--edge); border-radius: var(--r-md); color: var(--ink); background: var(--btn-bg); text-decoration: none; }
+a.link-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 button:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 .primary { --btn-bg: var(--primary); --btn-fg: var(--on-fill); border-color: var(--edge); box-shadow: var(--ledge); }

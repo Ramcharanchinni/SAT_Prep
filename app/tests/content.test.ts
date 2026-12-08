@@ -52,6 +52,27 @@ describe('content integrity', () => {
   it('Reading and Writing questions use the real test\'s format: a 25 to 150 word passage, one blank, choices made of words', () => {
     expect(QUESTIONS.flatMap(formatProblems)).toEqual([]);
   });
+  it('no two questions are near-copies of each other', () => {
+    // The words of a question's passage and prompt, numbers and symbols included, as overlapping groups of three.
+    const groups = (q: { passage?: string; prompt: string }) => {
+      const w = `${q.passage ?? ''} ${q.prompt}`.toLowerCase().replace(/[^\p{L}\p{N}=+\-−×÷/^²³√<>≤≥.% ]+/gu, ' ').split(/\s+/).filter(Boolean);
+      const out = new Set<string>();
+      for (let i = 0; i + 2 < w.length; i++) out.add(`${w[i]} ${w[i + 1]} ${w[i + 2]}`);
+      return out;
+    };
+    const sets = QUESTIONS.map(groups);
+    const copies: string[] = [];
+    for (let i = 0; i < QUESTIONS.length; i++) {
+      for (let j = i + 1; j < QUESTIONS.length; j++) {
+        let shared = 0;
+        for (const g of sets[i]) if (sets[j].has(g)) shared++;
+        const overlap = shared / (sets[i].size + sets[j].size - shared || 1);
+        // Two questions may build on one setting, but more than 60% shared wording means one is a reworded copy.
+        if (overlap > 0.6) copies.push(`${QUESTIONS[i].id} and ${QUESTIONS[j].id} share ${Math.round(overlap * 100)}% of their wording`);
+      }
+    }
+    expect(copies).toEqual([]);
+  });
   it('every skill has a full lesson and at least 3 questions', () => {
     for (const s of SKILLS) {
       expect(s.lesson.keyIdeas.length, s.id).toBeGreaterThanOrEqual(3);

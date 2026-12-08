@@ -21,9 +21,9 @@ This repository also holds **Classic SAT Prep** ([classic/](classic/)), a separa
 | Lessons | Every skill has a six-step lesson: overview, key ideas, strategy, a worked example revealed one step at a time, common traps and a 1500+ tip. |
 | Practice | Short sets that adapt to the student's level, with hints, a reason for each wrong choice and a full explanation after every answer. |
 | Subject courses | The same skills grouped by subject, with the student's highest-value subjects ranked first. |
-| Tests | A 12-question placement check, a 10-question checkpoint at the end of each stage (80% to pass), and timed two-module mini-tests that route to a harder or easier second module like the real exam. |
+| Tests | A short placement check, a 10-question checkpoint at the end of each stage (80% to pass), and timed two-module mini-tests that route to a harder or easier second module like the real exam. |
 | Review | Missed questions come back after 1, 3, 7 and 14 days until the student gets them right. |
-| Progress | An estimated score on an altimeter dial, mastery per skill, streaks, 16 badges drawn as stitched patches and a 14-day study chart. The estimate counts only a student's first try at each question and stops at what the course's questions can measure (1260 at present). |
+| Progress | An estimated score on an altimeter dial, mastery per skill, streaks, 16 badges drawn as stitched patches and a 14-day study chart. The estimate counts only a student's first try at each question, and stops at what the course's questions can measure (1520 at present) and at one level beyond the hardest questions the student has tried. |
 | Motivation | Three daily quests, a trail rank that grows with every question tried, an in-a-row streak during practice, and keyboard shortcuts for answering. |
 | New questions | Extra questions arrive as *content packs*: JSON files the app downloads by itself, so the question bank grows without a new release. |
 | Look | The app is drawn as a trail map: a mountain panorama on Home, the course as a route of camps and waypoints, buttons like painted signs. Twelve colour themes, nine light and three dark, repaint all of it, and every one is tested for readable contrast. |
@@ -31,7 +31,7 @@ This repository also holds **Classic SAT Prep** ([classic/](classic/)), a separa
 | Accounts | Optional, and chosen by whoever runs the server. A student signs in with a username and a password, with no email address, and finds their progress on any device. A recovery code, or the teacher, resets a forgotten password. |
 | Privacy | A nickname only. The app never asks for a real name, email, school or location. Without accounts, sharing with a teacher is off unless the student turns it on. |
 
-Size of the course on 2026-11-28: 5 stages, 8 subject areas, 27 skills, 113 built-in questions and 42 more in the first content pack (*November 2026*).
+Size of the course on 2026-12-07: 5 stages, 8 subject areas, 27 skills, 262 built-in questions and 42 more in the first content pack (*November 2026*). Every answer key has been confirmed by a checker who solved the question without seeing it.
 
 ## Quick start
 
@@ -125,7 +125,7 @@ SAT_Prep/
 ├── deploy/                   A ready set-up for a server of your own: Docker Compose, Caddy for HTTPS, the container's start script
 ├── docs/                     The documents listed below
 ├── Dockerfile                Builds the app and the class server into one container image
-├── .github/workflows/ci.yml  Continuous integration, and publishing the container image
+├── .github/workflows/        ci.yml: the checks and the container image. pages.yml: the app on GitHub Pages
 ├── LICENSE                   MIT licence
 └── package.json              Root scripts that run both halves
 ```
@@ -152,7 +152,7 @@ The same checks run locally (`npm run ci`) and on every push and pull request:
 - **Dependency audit** (CI only): `npm audit` on the packages that ship to students.
 - **Container image** (CI only): the image is built and started, and must serve the app and create an account.
 
-A push to `main` that passes also publishes that container image to GitHub's registry, and produces one downloadable bundle holding the server and the built app. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+A push to `main` that passes also publishes that container image to GitHub's registry, and produces one downloadable bundle holding the server and the built app. A second workflow publishes the student app, with no server, to GitHub Pages. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Licence
 

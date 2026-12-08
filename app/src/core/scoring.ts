@@ -1,11 +1,14 @@
 // Score estimation.
 //
 // The estimate answers one question: going by how this student did the FIRST time they met each
-// question, what section score does that performance point to? Two rules keep it honest:
+// question, what section score does that performance point to? Three rules keep it honest:
 //   1. Only first tries count. Answering the same question again, however often, changes nothing,
 //      so the estimate cannot be raised by memorising the bank.
-//   2. It stops at a ceiling: the level of the hardest questions the bank holds. Above that the app
-//      has no evidence, and it says so instead of guessing.
+//   2. It stops at what the bank can vouch for: the level of the hardest questions the bank holds.
+//   3. It stops at what the student has faced. Doing well on medium questions cannot, by itself,
+//      produce a top score: the estimate goes at most one level beyond the questions answered, and
+//      the top of the scale opens only after a real sample of the hardest questions.
+// When either limit is what holds the number down, the app says so instead of guessing.
 // It is a guide for study, not a prediction of an official score. It has not been checked against
 // real test results.
 import type { AppState, Difficulty, Question, Section } from './types';
@@ -13,31 +16,57 @@ import { sectionOf } from './adaptive';
 import { clamp, expectedScore, INITIAL_RATING, MASTERY_CEIL, MASTERY_FLOOR, MAX_RATING, MIN_RATING, questionRating } from './mastery';
 
 export type Confidence = 'low' | 'medium' | 'high';
+/** What is holding an estimate down, if anything. */
+export type Limit = 'none' | 'untested' | 'course';
 export interface SectionEstimate {
   section: Section;
   score: number;
   confidence: Confidence;
   /** The highest score this section's questions can vouch for. */
   ceiling: number;
-  /** True when the student has reached that limit, so their real level may be higher. */
+  /** True when a limit, not the student's answers, set the score: their real level may be higher. */
   atCeiling: boolean;
+  /** 'untested': the student has not yet faced hard enough questions. 'course': the bank has none harder. */
+  limit: Limit;
 }
 
 /** An estimate is shown only after this many answers, so nobody sees a score built on no evidence. */
 export const MIN_ANSWERS_FOR_ESTIMATE = 10;
 /** Before any evidence, a student is assumed to be within about this many rating points of the starting rating. */
 export const PRIOR_SD = 200;
-/** A difficulty level sets the ceiling only when the section has at least this many questions at it. */
-export const MIN_QUESTIONS_FOR_CEILING = 2;
+/** The bank "covers" a level once a section holds this many questions at that level or above. */
+export const MIN_QUESTIONS_AT_LEVEL = 8;
+/** A student has "faced" a level once they have this many first tries at that level or above. */
+export const MIN_TRIES_AT_LEVEL = 3;
+/** The top of the scale needs this many questions at the hardest level: in the bank, and answered by the student. */
+export const MIN_HARDEST_FOR_TOP = 8;
+/** The rating that earns the very top of the scale: the hardest questions answered right about three times in four. */
+export const TOP_SCORE_RATING = 1650;
+const HARDEST: Difficulty = 5;
+const TOP_SCORE = 800;
 const CURVE = 400 / Math.LN10; // the scale of the rating curve in mastery.ts
 
 export function estimateReady(state: AppState): boolean {
   return state.attempts.length >= MIN_ANSWERS_FOR_ESTIMATE;
 }
 
-/** A rating on the 200 to 800 scale: the same straight line that turns a skill rating into a mastery percentage. */
+/**
+ * A rating on the 200 to 800 scale. Up to the rating of the hardest questions it is the straight
+ * line that also turns a skill rating into a mastery percentage. Above that the line flattens, so
+ * the last 40 points are earned only by getting most of the hardest questions right.
+ */
 function ratingToScore(rating: number): number {
-  return roundTo10(200 + 600 * clamp((rating - MASTERY_FLOOR) / (MASTERY_CEIL - MASTERY_FLOOR), 0, 1));
+  const line = (r: number) => 200 + (600 * (r - MASTERY_FLOOR)) / (MASTERY_CEIL - MASTERY_FLOOR);
+  const hardest = questionRating(HARDEST);
+  if (rating <= hardest) return roundTo10(line(Math.max(rating, MASTERY_FLOOR)));
+  const atHardest = line(hardest);
+  return roundTo10(atHardest + (TOP_SCORE - atHardest) * clamp((rating - hardest) / (TOP_SCORE_RATING - hardest), 0, 1));
+}
+
+/** The most that questions up to a level can vouch for. `enoughHardest` says whether there is a real sample at the hardest level. */
+function scoreAtLevel(level: Difficulty, enoughHardest: boolean): number {
+  if (level < HARDEST) return ratingToScore(questionRating(level));
+  return enoughHardest ? TOP_SCORE : ratingToScore(questionRating(HARDEST));
 }
 
 /**
@@ -63,30 +92,61 @@ export function abilityFrom(results: { rating: number; credit: number }[]): numb
   return ability;
 }
 
+/** The hardest level with at least `enough` entries at that level or above; 0 when there is none. `count` is indexed by level. */
+function levelReached(count: number[], enough: number): number {
+  let atOrAbove = 0;
+  for (let d = HARDEST as number; d >= 1; d--) {
+    atOrAbove += count[d] ?? 0;
+    if (atOrAbove >= enough) return d;
+  }
+  return 0;
+}
+
+/** Evidence up to a level vouches for scores one level beyond it, and for the top only with a real sample of the hardest questions. */
+function ceilingFor(count: number[], enough: number): number {
+  const reached = levelReached(count, enough);
+  return scoreAtLevel(Math.min(HARDEST, reached + 1) as Difficulty, reached >= HARDEST && (count[HARDEST] ?? 0) >= MIN_HARDEST_FOR_TOP);
+}
+
 /**
- * The highest section score the bank can vouch for: the score of a student who gets its hardest
- * questions right half the time. It rises by itself when harder questions are added.
+ * The highest section score the bank can vouch for: one level beyond the hardest level it covers
+ * with a real number of questions. It rises by itself when harder questions are added, and the
+ * whole scale opens once the section holds enough questions at the hardest level.
  */
 export function sectionCeiling(section: Section, questions: Question[]): number {
   const count = [0, 0, 0, 0, 0, 0];
   for (const q of questions) if (sectionOf(q) === section) count[q.difficulty]++;
-  let top: Difficulty = 1;
-  for (const d of [5, 4, 3, 2] as Difficulty[]) if (count[d] >= MIN_QUESTIONS_FOR_CEILING) { top = d; break; }
-  return ratingToScore(questionRating(top));
+  return ceilingFor(count, MIN_QUESTIONS_AT_LEVEL);
+}
+
+/**
+ * The most a student's own record can vouch for: one level beyond the hardest level they have
+ * faced. `tries` is the number of first tries at each level, indexed by level.
+ */
+export function testedCeiling(tries: number[]): number {
+  return ceilingFor(tries, MIN_TRIES_AT_LEVEL);
 }
 
 export function estimateSection(section: Section, state: AppState, questions: Question[]): SectionEstimate {
   const byId = new Map(questions.map((q) => [q.id, q]));
   const results: { rating: number; credit: number }[] = [];
+  const tries = [0, 0, 0, 0, 0, 0];
   for (const [id, credit] of Object.entries(state.firstTries ?? {})) {
     const q = byId.get(id);
     // A question that is not in the bank right now (a pack that has not loaded) is left out.
-    if (q && sectionOf(q) === section) results.push({ rating: questionRating(q.difficulty), credit });
+    if (!q || sectionOf(q) !== section) continue;
+    results.push({ rating: questionRating(q.difficulty), credit });
+    tries[q.difficulty]++;
   }
   const ceiling = sectionCeiling(section, questions);
+  const tested = testedCeiling(tries);
+  const cap = Math.min(ceiling, tested);
   const uncapped = ratingToScore(abilityFrom(results));
   const confidence = results.length < 15 ? 'low' : results.length < 60 ? 'medium' : 'high';
-  return { section, score: Math.min(uncapped, ceiling), confidence, ceiling, atCeiling: results.length > 0 && uncapped >= ceiling };
+  // A plus sign is shown only when a limit held the number down; the top of the scale needs none.
+  const atCeiling = results.length > 0 && uncapped >= cap && cap < TOP_SCORE;
+  const limit: Limit = !atCeiling ? 'none' : tested < ceiling ? 'untested' : 'course';
+  return { section, score: Math.min(uncapped, cap), confidence, ceiling, atCeiling, limit };
 }
 
 export function estimateTotal(state: AppState, questions: Question[]) {
@@ -95,8 +155,10 @@ export function estimateTotal(state: AppState, questions: Question[]) {
   // The total is only as trustworthy as its weaker half.
   const order: Confidence[] = ['low', 'medium', 'high'];
   const confidence = order[Math.min(order.indexOf(rw.confidence), order.indexOf(math.confidence))];
-  // If either half has hit its ceiling, the true total may be higher than the one shown.
-  return { rw, math, total: rw.score + math.score, confidence, ceiling: rw.ceiling + math.ceiling, atCeiling: rw.atCeiling || math.atCeiling };
+  // If either half was held down by a limit, the true total may be higher than the one shown.
+  // Harder questions the student has not tried yet come first: that is the limit they can do something about.
+  const limit: Limit = rw.limit === 'untested' || math.limit === 'untested' ? 'untested' : rw.limit === 'course' || math.limit === 'course' ? 'course' : 'none';
+  return { rw, math, total: rw.score + math.score, confidence, ceiling: rw.ceiling + math.ceiling, atCeiling: rw.atCeiling || math.atCeiling, limit };
 }
 
 /**

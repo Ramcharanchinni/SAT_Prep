@@ -88,7 +88,7 @@ export function Onboarding() {
         {error && <div className="err">{error}</div>}
         <div className="row gap wrap end">
           <button className="secondary" onClick={() => start(false)}>Start at Stage 1</button>
-          <button className="primary" onClick={() => start(true)}>Take 12-question placement check →</button>
+          <button className="primary" onClick={() => start(true)}>Take the placement check →</button>
         </div>
       </Card>
       {account && <p className="muted small center">Signed in as <b>{account.username}</b>. <button type="button" className="ghost small-btn" onClick={() => signOut()}>Not you? Sign out</button></p>}
