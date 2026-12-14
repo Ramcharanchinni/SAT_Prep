@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { domainById, QUESTIONS, questionById, SKILLS, skillById, STAGES } from '../../content';
+import { domainById, QUESTIONS, questionById, reviewableAt, SKILLS, skillById, STAGES } from '../../content';
 import { buildCoursePractice } from '../../core/courses';
 import { arrangeAll, buildCheckpoint, buildDiagnostic, buildPractice, maxPlacementForGrade, placementFromDiagnostic } from '../../core/adaptive';
 import { checkpointPassed, CHECKPOINT_PASS_RATE } from '../../core/guardrails';
@@ -18,8 +18,8 @@ export function Session({ kind, skillId, stage, domainId }: { kind: Kind; skillI
   function pick(): Question[] {
     switch (kind) {
       case 'practice': return buildPractice(skillId!, state, QUESTIONS, 5);
-      case 'review': return dueReviews(state.review).map((r) => questionById.get(r.questionId)).filter((q): q is Question => !!q).slice(0, 10);
-      case 'checkpoint': return buildCheckpoint(stage as StageId, SKILLS, QUESTIONS);
+      case 'review': return dueReviews(state.review, new Date(), reviewableAt(state.unlockedStage)).map((r) => questionById.get(r.questionId)).filter((q): q is Question => !!q).slice(0, 10);
+      case 'checkpoint': return buildCheckpoint(stage as StageId, SKILLS, QUESTIONS, Math.random, 10, (id) => Object.hasOwn(state.firstTries ?? {}, id));
       case 'diagnostic': return buildDiagnostic(QUESTIONS);
       case 'course': return buildCoursePractice(domainId!, state, SKILLS, QUESTIONS);
     }

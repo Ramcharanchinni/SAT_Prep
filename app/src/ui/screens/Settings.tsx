@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clearState, defaultState, importState } from '../../core/storage';
 import { validateBreakInterval, validateDailyMinutes } from '../../core/guardrails';
 import { useApp } from '../store';
@@ -10,6 +10,25 @@ import { SharingCard } from '../components/Sharing';
 import { ThemePicker } from '../components/ThemePicker';
 import { deleteAccount } from '../account';
 import { clearIdentity, copyText, loadIdentity, removeRemote } from '../sync';
+
+/**
+ * A number box that is checked when the student has finished typing, not on every key.
+ * Checked on every key, a daily goal of 30 could not be changed to 45: the "4" alone was below
+ * the minimum and was replaced before the "5" arrived.
+ */
+function NumberField({ value, min, max, fix, onCommit }: { value: number; min: number; max: number; fix: (n: number) => number; onCommit: (n: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const commit = () => {
+    const n = Number(text);
+    const next = text.trim() === '' || !Number.isFinite(n) ? value : fix(n);
+    setText(String(next));
+    if (next !== value) onCommit(next);
+  };
+  return <input type="number" inputMode="numeric" min={min} max={max} value={text}
+    onChange={(e) => setText(e.target.value)} onBlur={commit}
+    onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
+}
 
 export function Settings() {
   const { state, update, replace, go, content, checkContent, account, signOut } = useApp();
@@ -70,8 +89,13 @@ export function Settings() {
       <Card>
         <h2><Icon name="target" /> Study plan</h2>
         <div className="fields">
-        <label>Daily goal (minutes)
-          <input type="number" min={10} max={120} value={p.dailyMinutes} onChange={(e) => update((s) => ({ ...s, profile: { ...s.profile!, dailyMinutes: validateDailyMinutes(Number(e.target.value)) } }))} />
+        <label>Grade
+          <select value={p.grade} onChange={(e) => update((s) => ({ ...s, profile: { ...s.profile!, grade: Number(e.target.value) as 9 | 10 | 11 | 12 } }))}>
+            {[9, 10, 11, 12].map((g) => <option key={g} value={g}>Grade {g}</option>)}
+          </select>
+        </label>
+        <label>Daily goal (10–120 minutes)
+          <NumberField value={p.dailyMinutes} min={10} max={120} fix={validateDailyMinutes} onCommit={(n) => update((s) => ({ ...s, profile: { ...s.profile!, dailyMinutes: n } }))} />
         </label>
         <label>Target score
           <select value={p.targetScore} onChange={(e) => update((s) => ({ ...s, profile: { ...s.profile!, targetScore: Number(e.target.value) } }))}>
@@ -92,7 +116,7 @@ export function Settings() {
         <h2><Icon name="moon" /> Reading and wellbeing</h2>
         <div className="fields">
           <label>Break reminder every (20–50 minutes)
-            <input type="number" min={20} max={50} value={state.settings.breakEveryMinutes} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, breakEveryMinutes: validateBreakInterval(Number(e.target.value)) } }))} />
+            <NumberField value={state.settings.breakEveryMinutes} min={20} max={50} fix={validateBreakInterval} onCommit={(n) => update((s) => ({ ...s, settings: { ...s.settings, breakEveryMinutes: n } }))} />
           </label>
         </div>
         <label className="check"><input type="checkbox" checked={!!state.settings.largeText} onChange={(e) => update((s) => ({ ...s, settings: { ...s.settings, largeText: e.target.checked } }))} /> Larger text</label>

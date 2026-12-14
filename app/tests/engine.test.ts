@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DOMAINS, QUESTIONS, SKILLS } from '../src/content';
-import { buildCheckpoint, buildDiagnostic, buildModule, MODULE_MIX, placementFromDiagnostic } from '../src/core/adaptive';
+import { buildCheckpoint, buildDiagnostic, buildModule, buildPractice, MODULE_MIX, placementFromDiagnostic } from '../src/core/adaptive';
 import { checkpointPassed, isRapidGuessing, isSprCorrect, sanitizeNickname, validateDailyMinutes, validateSpr, canRevealSolution, isLateNight } from '../src/core/guardrails';
 import { INITIAL_RATING, isMastered, mastery, masteryBar, targetDifficulty, updateSkill } from '../src/core/mastery';
 import { recommend } from '../src/core/recommender';
 import { dueReviews, scheduleReview } from '../src/core/review';
 import { abilityFrom, estimateReady, estimateSection, estimateTotal, MIN_ANSWERS_FOR_ESTIMATE, scaleAdaptiveTest, sectionCeiling, testedCeiling } from '../src/core/scoring';
-import { recordAnswer, recordTest } from '../src/core/session';
+import { recordAnswer, recordTest, recordUnanswered } from '../src/core/session';
 import { defaultState, loadState, migrate, streakDays } from '../src/core/storage';
 import type { Difficulty, Question } from '../src/core/types';
 
@@ -67,6 +67,11 @@ describe('guardrails', () => {
     expect(validateSpr('12abc').ok).toBe(false);
     expect(validateSpr('5/0').ok).toBe(false);
     expect(validateSpr('').ok).toBe(false);
+    // A mixed number is refused, as on the real test; it must not lose its space and be read as 11/2.
+    expect(validateSpr('1 1/2').ok).toBe(false);
+    expect(isSprCorrect('1 1/2', ['11/2'])).toBe(false);
+    expect(validateSpr(' 3/4 ').ok).toBe(true);
+    expect(validateSpr('- 7').ok).toBe(true);
   });
   it('accepts numerically equivalent grid-in answers', () => {
     expect(isSprCorrect('.125', ['1/8'])).toBe(true);
@@ -126,8 +131,41 @@ describe('progression & sessions', () => {
     let q = scheduleReview([], 'a', false, now);
     expect(dueReviews(q, now).length).toBe(0);
     expect(dueReviews(q, new Date('2026-01-02T11:00:00Z')).length).toBe(1);
-    for (let i = 0; i < 4; i++) q = scheduleReview(q, 'a', true, now);
-    expect(q.length).toBe(0);
+    // Right on or after each due date: boxes of 1, 3, 7 and 14 days, then it leaves the queue.
+    let at = now;
+    const waits: number[] = [];
+    while (q.length) {
+      const due = new Date(q[0].due);
+      waits.push(Math.round((due.getTime() - at.getTime()) / 86400000));
+      at = due;
+      q = scheduleReview(q, 'a', true, at);
+    }
+    expect(waits).toEqual([1, 3, 7, 14]);
+  });
+  it('a right answer before a review is due changes nothing, so a missed question cannot leave the queue in one sitting', () => {
+    const now = new Date('2026-01-01T10:00:00Z');
+    const missed = scheduleReview([], 'a', false, now);
+    let q = missed;
+    for (let i = 1; i <= 6; i++) q = scheduleReview(q, 'a', true, new Date(now.getTime() + i * 60000));
+    expect(q).toEqual(missed);
+    // A miss before the due date still sends it back to the first box.
+    const later = scheduleReview([{ questionId: 'a', box: 3, due: '2026-01-20T10:00:00Z' }], 'a', false, now);
+    expect(later).toEqual([{ questionId: 'a', box: 1, due: '2026-01-02T10:00:00.000Z' }]);
+  });
+  it('a question left blank in a marked test spends its first try and comes back for review, without touching the rating or the log', () => {
+    const [a, b] = QUESTIONS;
+    const s = recordUnanswered(defaultState(), a);
+    expect(s.firstTries).toEqual({ [a.id]: 0 });
+    expect(s.review.map((r) => r.questionId)).toEqual([a.id]);
+    expect(s.attempts).toHaveLength(0);
+    expect(s.skills).toEqual({});
+    expect(s.studyLog).toEqual({});
+    // Answered right later, from memory of the explanation: the first try is already spent.
+    const after = recordAnswer(s, { question: a, correct: true, hintsUsed: 0, seconds: 20 });
+    expect(after.firstTries?.[a.id]).toBe(0);
+    // A question met before keeps the first try it earned.
+    const met = recordAnswer(defaultState(), { question: b, correct: true, hintsUsed: 0, seconds: 20 });
+    expect(recordUnanswered(met, b).firstTries?.[b.id]).toBe(1);
   });
   it('due reviews can leave out questions that are not in the bank right now', () => {
     const now = new Date('2026-01-10T10:00:00Z');
@@ -235,7 +273,10 @@ describe('adaptive selection & scoring', () => {
     const base = estimateTotal(defaultState(), QUESTIONS);
     expect(base.total).toBeLessThan(800);
     expect(base.atCeiling).toBe(false);
-    const half = estimateTotal(answerOnce(QUESTIONS, (q) => q.difficulty <= 2), QUESTIONS);
+    // With no answers a student sits at the starting score in each section, not below it.
+    expect(base.total).toBe(580);
+    expect(base.limit).toBe('none');
+    const half = estimateTotal(answerOnce(QUESTIONS, (q) => q.difficulty <= 3), QUESTIONS);
     const perfect = estimateTotal(answerOnce(QUESTIONS, () => true), QUESTIONS);
     expect(half.total).toBeGreaterThan(base.total);
     expect(perfect.total).toBeGreaterThan(half.total);
@@ -244,6 +285,44 @@ describe('adaptive selection & scoring', () => {
     expect(perfect.atCeiling).toBe(perfect.ceiling < 1600);
     expect(perfect.limit).toBe(perfect.ceiling < 1600 ? 'course' : 'none');
     expect(perfect.ceiling).toBe(sectionCeiling('rw', QUESTIONS) + sectionCeiling('math', QUESTIONS));
+  });
+  it('practice goes round a small pool in turn once every question has been answered lately', () => {
+    const skillId = 'm-lin-eq';
+    const pool = QUESTIONS.filter((q) => q.skillId === skillId);
+    let s = defaultState();
+    const sets: string[][] = [];
+    for (let session = 0; session < 8; session++) {
+      const set = buildPractice(skillId, s, QUESTIONS, 5);
+      sets.push(set.map((q) => q.id));
+      // Half right, so the rating (and with it the target level) stays near the middle.
+      set.forEach((q, i) => { s = recordAnswer(s, { question: q, correct: i % 2 === 0, hintsUsed: 0, seconds: 20 }); });
+    }
+    for (let i = 1; i < sets.length; i++) expect(sets[i], `session ${i + 1}`).not.toEqual(sets[i - 1]);
+    // Over those sessions the whole pool is used (questions far from the student's level aside).
+    const served = new Set(sets.flat());
+    expect(served.size).toBeGreaterThanOrEqual(Math.min(pool.length, 8));
+  });
+  it('practice leaves questions far from the student\'s level until nothing nearer is left', () => {
+    const bank = bankOf(ALL_LEVELS, 3).filter((q) => q.skillId === 'm-lin-eq');
+    // A student who has missed a great deal: the target is the easiest level.
+    const weak = { ...defaultState(), skills: { 'm-lin-eq': { rating: 700, attempts: 12, correct: 1 } } };
+    const first = buildPractice('m-lin-eq', weak, bank, 9);
+    expect(first.every((q) => q.difficulty <= 3)).toBe(true);
+    // Asked for more than the near levels hold, the far ones fill the end of the set.
+    const more = buildPractice('m-lin-eq', weak, bank, 12);
+    expect(more.slice(0, 9).every((q) => q.difficulty <= 3)).toBe(true);
+    expect(more.slice(9).every((q) => q.difficulty > 3)).toBe(true);
+  });
+  it('a checkpoint swaps questions the student has met for unmet ones of the same level', () => {
+    const plain = buildCheckpoint(3, SKILLS, QUESTIONS, seeded(5));
+    const met = new Set(plain.map((q) => q.id));
+    const fresh = buildCheckpoint(3, SKILLS, QUESTIONS, seeded(5), 10, (id) => met.has(id));
+    expect(fresh).toHaveLength(plain.length);
+    expect(fresh.filter((q) => met.has(q.id)).length).toBeLessThan(plain.length / 2);
+    const levels = (qs: Question[]) => qs.map((q) => q.difficulty).sort().join('');
+    expect(levels(fresh)).toBe(levels(plain));
+    // With nothing unmet to offer, the checkpoint is simply the one it would have been.
+    expect(buildCheckpoint(3, SKILLS, QUESTIONS, seeded(5), 10, () => true).map((q) => q.id)).toEqual(plain.map((q) => q.id));
   });
   it('the bank vouches one level beyond what it covers, and for the whole scale only with a real set of the hardest questions', () => {
     expect(sectionCeiling('math', bankOf([1, 2, 3]))).toBe(630);
@@ -288,10 +367,28 @@ describe('adaptive selection & scoring', () => {
     expect(math.filter((q) => q.difficulty === 5).length).toBeGreaterThanOrEqual(8);
     const est = estimateSection('math', answerOnce(math, (q) => q.difficulty < 5), QUESTIONS);
     expect(est.score).toBeLessThanOrEqual(760);
-    expect(est.limit).toBe('untested');
+    // Every question has been met, so "answer harder questions right the first time" would be advice nobody can follow.
+    expect(est.limit).toBe('course');
+    expect(est.settled).toBe(true);
+    expect(est.met).toBe(est.inBank);
+    // With the hardest questions still to come, that advice is the right one.
+    const before = estimateSection('math', answerOnce(math.filter((q) => q.difficulty < 5), () => true), QUESTIONS);
+    expect(before.limit).toBe('untested');
+    // And a student part-way through the bank is not settled at all.
+    expect(estimateSection('math', answerOnce(math.slice(0, 40), () => true), QUESTIONS).settled).toBe(false);
     const all = estimateSection('math', answerOnce(math, () => true), QUESTIONS);
     expect(all.score).toBe(800);
     expect(all.atCeiling).toBe(false);
+  });
+  it('one or two right answers are not a limit: the section shows the starting score with no plus sign', () => {
+    const three = QUESTIONS.filter((q) => q.skillId.startsWith('m-') && q.difficulty === 3).slice(0, 2);
+    const est = estimateSection('math', answerOnce(three, () => true), QUESTIONS);
+    expect(est.score).toBe(290);
+    expect(est.atCeiling).toBe(false);
+    expect(est.limit).toBe('none');
+    // Missing everything still lowers it: the floor is on the limit, not on the score.
+    const low = estimateSection('math', answerOnce(QUESTIONS.filter((q) => q.skillId.startsWith('m-')).slice(0, 20), () => false), QUESTIONS);
+    expect(low.score).toBeLessThan(290);
   });
   it('repeating a question, however often, never raises the estimate', () => {
     const some = QUESTIONS.filter((q) => q.skillId.startsWith('m-')).slice(0, 20);

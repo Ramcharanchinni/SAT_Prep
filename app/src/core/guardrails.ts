@@ -12,6 +12,8 @@ export function normalizeSpr(raw: string): string {
 }
 
 export function validateSpr(raw: string): { ok: true; value: string } | { ok: false; error: string } {
+  // "1 1/2" would otherwise lose its space and be read as 11/2. The real test refuses mixed numbers too.
+  if (/\d\s+\d/.test(raw)) return { ok: false, error: 'Do not type a mixed number or leave a space between digits. Enter 3 1/2 as 7/2 or 3.5.' };
   const v = normalizeSpr(raw);
   if (!v) return { ok: false, error: 'Enter an answer first.' };
   const maxLen = v.startsWith('-') ? 6 : 5;

@@ -1,4 +1,4 @@
-import { DOMAINS, hasQuestion, SKILLS } from '../../content';
+import { DOMAINS, reviewableAt, SKILLS } from '../../content';
 import { mastery } from '../../core/mastery';
 import { dueReviews } from '../../core/review';
 import { useApp } from '../store';
@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon';
 
 export function PracticeHub() {
   const { state, go } = useApp();
-  const due = dueReviews(state.review, new Date(), hasQuestion).length;
+  const due = dueReviews(state.review, new Date(), reviewableAt(state.unlockedStage)).length;
   return (
     <div className="page">
       <header className="page-head"><div><div className="eyebrow">On the trail</div><h1>Practice</h1><p className="muted">Pick any unlocked skill. Questions adapt to your level, aiming slightly above your current ability.</p></div></header>

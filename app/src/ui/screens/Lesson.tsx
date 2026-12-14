@@ -3,19 +3,25 @@ import { markLessonDone } from '../../core/session';
 import { domainById, skillById } from '../../content';
 import { useApp } from '../store';
 import { Card, Dots, Pill } from '../components/Bits';
+import { TryIt } from '../components/TryIt';
+import { labFor } from '../labs';
 
-const LAST_STEP = 5; // six steps, counted from 0
-
-/** A lesson is taught one short step at a time instead of one long page. */
+/**
+ * A lesson is taught one short step at a time instead of one long page, and it is not only read:
+ * the worked example is revealed step by step, a skill that has a field lab lets the student try
+ * the idea with their own hands, and every lesson ends with two real questions.
+ */
 export function Lesson({ skillId }: { skillId: string }) {
   const { go, update } = useApp();
   const [step, setStep] = useState(0);
   const [shown, setShown] = useState(1); // worked-example steps revealed so far
   const [pick, setPick] = useState<number | null>(null); // "spot the trap" self-check
-  // Reaching the final step counts as finishing the lesson; the subject course then shows it as done.
+  const lab = labFor(skillId);
+  // The 1500+ tip is the last thing to read. Reaching it counts as finishing the lesson; the subject course then shows it as done.
+  const tipStep = lab ? 6 : 5;
   useEffect(() => {
-    if (step === LAST_STEP && skillById.has(skillId)) update((s) => markLessonDone(s, skillId));
-  }, [step, skillId, update]);
+    if (step >= tipStep && skillById.has(skillId)) update((s) => markLessonDone(s, skillId));
+  }, [step, tipStep, skillId, update]);
   const sk = skillById.get(skillId);
   if (!sk) return <div className="page"><p>Lesson not found.</p><button className="primary" onClick={() => go({ name: 'courses' })}>Back to the course</button></div>;
   const d = domainById.get(sk.domainId)!;
@@ -40,6 +46,7 @@ export function Lesson({ skillId }: { skillId: string }) {
         </>
       ),
     },
+    ...(lab ? [{ title: `Field lab: ${lab.title}`, className: 'lab-step', body: lab.render() }] : []),
     {
       title: 'Watch out for these traps', className: 'traps',
       body: (
@@ -58,6 +65,7 @@ export function Lesson({ skillId }: { skillId: string }) {
       ),
     },
     { title: '1500+ tip', className: 'elite', body: <p className="lead">{L.eliteTip}</p> },
+    { title: 'Your turn', className: 'tryit-step', body: <><p className="muted">Two questions on what you have just read. They count toward your progress like any others.</p><TryIt skillId={skillId} /></> },
   ];
   const cur = steps[step];
   const last = step === steps.length - 1;

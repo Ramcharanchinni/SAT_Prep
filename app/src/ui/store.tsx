@@ -2,10 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { AppState } from '../core/types';
 import { celebrations, type Celebration } from '../core/celebrate';
 import { stateAfterSignIn } from '../core/account';
-import { clearState, defaultState, loadState, saveState } from '../core/storage';
+import { clearState, defaultState, loadState, saveState, STATE_KEY } from '../core/storage';
 import { normalizeTheme, themeById } from '../core/themes';
 import { SKILLS } from '../content';
-import { accountProgress, endSession, forgetSignIn, loadAccount, rememberedServer, rememberSignIn, serverInfo, type Account, type ServerInfo, type SignedIn } from './account';
+import { ACCOUNT_KEY, accountProgress, endSession, forgetSignIn, loadAccount, rememberedServer, rememberSignIn, serverInfo, type Account, type ServerInfo, type SignedIn } from './account';
 import { loadIdentity, pushState, wasRefused } from './sync';
 import { checkForContent, type ContentStatus } from './contentUpdates';
 
@@ -29,7 +29,11 @@ export type Route =
 // ---------- URL hash <-> route ----------
 // Browsing screens get their own URL so the browser Back button and bookmarks work.
 // Sessions and mock tests are deliberately left out: reloading or going "back" into
-// one would silently restart it.
+// one would silently restart it. They get a guard entry in the history instead, so that
+// the browser's Back (a phone's back button or edge swipe) asks before leaving one.
+const GUARD = { satAscendGuard: true };
+const isFocus = (r: Route) => r.name === 'session' || r.name === 'mock';
+let staleGuardChecked = false;
 const PLAIN = ['home', 'courses', 'course', 'practice-hub', 'tests', 'progress', 'settings'] as const;
 
 export function routeToHash(r: Route): string | null {
@@ -57,6 +61,11 @@ interface Ctx {
   /** Increments on every navigation; used as a stable React key for screens. */
   routeKey: number;
   go: (r: Route) => void;
+  /**
+   * While a session has work in progress, it registers what the browser's Back should do (ask before
+   * leaving). Returns the function that removes it. With nothing registered, Back simply leaves.
+   */
+  onBack: (handler: () => void) => () => void;
   /** Minutes answered in this sitting (resets after a break). Drives the break guardrail. */
   sessionMinutes: number;
   addSessionSeconds: (s: number) => void;
@@ -103,9 +112,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const silent = useRef(false);
   const first = useRef(true);
   const routeRef = useRef<Route>(route);
+  const adopted = useRef<AppState | null>(null);
+  const guarded = useRef(false);
+  const guardHash = useRef('');
+  const backHandler = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (first.current) { first.current = false; prev.current = state; return; }
+    // Progress taken over from another tab is already saved: writing it back would only start an echo.
+    if (adopted.current === state) { adopted.current = null; prev.current = state; return; }
     saveState(state);
     const before = prev.current;
     prev.current = state;
@@ -173,17 +188,54 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.dark ? theme.preview.paper : theme.preview.highlight);
   }, [state.settings.theme]);
 
+  // The same student in two tabs. Each tab holds the whole state and saves the whole state, so without
+  // this the tab that saves last would wipe out what the other one did. A tab now takes over what
+  // another tab saved, and its next answer builds on that.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.storageArea !== localStorage) return;
+      // Signed in or out elsewhere, or everything deleted: start again from what is on the device now.
+      if (e.key === null || e.key === ACCOUNT_KEY || (e.key === STATE_KEY && e.newValue === null)) { window.location.reload(); return; }
+      if (e.key !== STATE_KEY) return;
+      const next = loadState();
+      adopted.current = next;
+      silent.current = true;
+      setQueue([]);
+      setState(next);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   // Browser Back / Forward and hand-edited URLs.
   useEffect(() => {
+    // A page reloaded in the middle of a session comes back on the page underneath, with the session's guard entry still on top.
+    if (!staleGuardChecked) {
+      staleGuardChecked = true;
+      if ((window.history.state as { satAscendGuard?: boolean } | null)?.satAscendGuard) window.history.back();
+    }
+    const show = (r: Route) => { routeRef.current = r; setRoute(r); setRouteKey((k) => k + 1); };
     const onHash = () => {
       const r = hashToRoute(window.location.hash);
       if (!r || routeToHash(routeRef.current) === routeToHash(r)) return;
-      routeRef.current = r;
-      setRoute(r);
-      setRouteKey((k) => k + 1);
+      guarded.current = false;
+      show(r);
+    };
+    // Back during a session takes the guard entry off the history. The address does not change, so no hashchange follows.
+    const onPop = () => {
+      if (!guarded.current || window.location.hash !== guardHash.current) return;
+      if (backHandler.current) {
+        window.history.pushState(GUARD, '');
+        backHandler.current();
+        return;
+      }
+      // Nothing in progress to lose (a test's first page, or its results): leave, as Back asked.
+      guarded.current = false;
+      show(hashToRoute(window.location.hash) ?? { name: 'home' });
     };
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('popstate', onPop);
+    return () => { window.removeEventListener('hashchange', onHash); window.removeEventListener('popstate', onPop); };
   }, []);
 
   const update = useCallback((fn: (s: AppState) => AppState) => setState((s) => fn(s)), []);
@@ -193,8 +245,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRoute(r);
     setRouteKey((k) => k + 1);
     const hash = routeToHash(r);
-    if (hash && window.location.hash !== hash) window.location.hash = hash;
+    if (guarded.current && hash) {
+      // Leaving a session: its guard entry comes off the history, so a later Back does not land on it.
+      guarded.current = false;
+      if (hash === window.location.hash) window.history.back();
+      else window.history.replaceState(null, '', hash);
+    } else {
+      if (isFocus(r) && !guarded.current) {
+        guarded.current = true;
+        guardHash.current = window.location.hash;
+        window.history.pushState(GUARD, '');
+      }
+      if (hash && window.location.hash !== hash) window.location.hash = hash;
+    }
     window.scrollTo({ top: 0 });
+  }, []);
+  const onBack = useCallback((handler: () => void) => {
+    backHandler.current = handler;
+    return () => { if (backHandler.current === handler) backHandler.current = null; };
   }, []);
   const dismissCelebration = useCallback(() => setQueue((q) => q.slice(1)), []);
 
@@ -227,7 +295,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const needsSignIn = sessionEnded || (!!server?.login && !account);
   const value = useMemo<Ctx>(() => ({
-    state, update, replace, route, routeKey, go,
+    state, update, replace, route, routeKey, go, onBack,
     sessionMinutes: sessionSeconds / 60,
     addSessionSeconds: (s) => setSessionSeconds((x) => x + s),
     resetSession: () => setSessionSeconds(0),
@@ -237,7 +305,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // Wins and notices wait until the student is in the app; they are not shown over the sign-in screen.
     celebration: needsSignIn ? undefined : queue[0],
     dismissCelebration,
-  }), [state, update, replace, route, routeKey, go, sessionSeconds, queue, dismissCelebration, sync, content, checkContent, server, account, sessionEnded, completeSignIn, signOut, needsSignIn]);
+  }), [state, update, replace, route, routeKey, go, onBack, sessionSeconds, queue, dismissCelebration, sync, content, checkContent, server, account, sessionEnded, completeSignIn, signOut, needsSignIn]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

@@ -42,7 +42,8 @@ export function App() {
     case 'courses': view = <Courses />; break;
     case 'subject': view = <Subject domainId={route.domainId} />; break;
     case 'course': view = <Course />; break;
-    case 'lesson': view = <Lesson skillId={route.skillId} />; break;
+    // Keyed by skill: a lesson opened from another lesson's address starts at its own first step.
+    case 'lesson': view = <Lesson key={route.skillId} skillId={route.skillId} />; break;
     case 'practice-hub': view = <PracticeHub />; break;
     case 'session': view = <Session key={routeKey} kind={route.kind} skillId={route.skillId} stage={route.stage} domainId={route.domainId} />; break;
     case 'tests': view = <Tests />; break;

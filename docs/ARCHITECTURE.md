@@ -114,6 +114,7 @@ The core touches the browser in exactly one way: [storage.ts](../app/src/core/st
 | [guardrails.ts](../app/src/core/guardrails.ts) | Input validation, nickname safety, wellbeing limits and learning-integrity rules. |
 | [contentPack.ts](../app/src/core/contentPack.ts) | Validates content packs and their manifest. |
 | [storage.ts](../app/src/core/storage.ts) | Load, save, migrate, import and clear the saved state. Day keys and streaks. |
+| [labs.ts](../app/src/core/labs.ts) | The maths field labs: their sliders, the tasks a student has to clear, and the functions that decide when a task is cleared. |
 | [sync.ts](../app/src/core/sync.ts) | Builds the summary sent to the class server; parses and formats sync codes. Pure functions only. |
 | [account.ts](../app/src/core/account.ts) | The username and password rules, and which progress a device shows after a sign-in. Pure functions only. |
 | [themes.ts](../app/src/core/themes.ts) | The list of colour themes and the mapping from older saved names. |
@@ -177,7 +178,7 @@ There is no router library. A `Route` is a small tagged object, and [App.tsx](..
 | `courses` | [Courses](../app/src/ui/screens/Courses.tsx): the eight subject courses, priorities first | `#/courses` |
 | `subject` | [Subject](../app/src/ui/screens/Subject.tsx): one subject's modules | `#/courses/<domainId>` |
 | `course` | [Course](../app/src/ui/screens/Course.tsx): the route, with each stage as a camp, each skill as a waypoint and each checkpoint as a gate | `#/course` |
-| `lesson` | [Lesson](../app/src/ui/screens/Lesson.tsx): the six-step lesson for one skill | `#/lesson/<skillId>` |
+| `lesson` | [Lesson](../app/src/ui/screens/Lesson.tsx): the lesson for one skill, in seven steps, or eight when the skill has a field lab | `#/lesson/<skillId>` |
 | `practice-hub` | [PracticeHub](../app/src/ui/screens/PracticeHub.tsx): pick any unlocked skill | `#/practice-hub` |
 | `tests` | [Tests](../app/src/ui/screens/Tests.tsx): start a test, see test history | `#/tests` |
 | `progress` | [Progress](../app/src/ui/screens/Progress.tsx): totals, 14-day chart, badges, mastery by subject | `#/progress` |
@@ -186,6 +187,10 @@ There is no router library. A `Route` is a small tagged object, and [App.tsx](..
 | `mock` | [Mock](../app/src/ui/screens/Mock.tsx): a two-module timed mini-test | none |
 
 Browsing screens have a URL hash so the browser's Back button and bookmarks work. Sessions and mini-tests deliberately have none: reloading or pressing Back into one would silently restart it, so a reload returns the student to the last browsing screen instead.
+
+**Back during a session asks first.** With no hash of its own, a session would otherwise be thrown away by the browser's Back button, a phone's back button or an edge swipe, with no warning. So starting a session pushes one extra *guard* entry onto the browser history. Pressing Back removes that entry; the store sees it go, puts it back, and calls the handler the question player registered with `onBack`, which opens the same "Leave this session?" dialog as the Exit button. On a page with nothing in progress, such as a test's first page or its results, no handler is registered and Back simply leaves. When a session ends, the guard entry is taken off the history again, so a later Back does not land on a dead entry.
+
+**One student, two tabs.** Each tab holds the whole state and saves the whole state, so the tab that saved last used to wipe out what the other had done. The store now listens for the browser's `storage` event and takes over what another tab saved; its next change builds on that. If another tab signs in or out, or deletes everything, the tab reloads so that it cannot write the previous student's progress back.
 
 Each navigation increments a counter, `routeKey`, which is used as the React key for `Session` and `Mock`. That forces a fresh component, and so a fresh set of questions, each time one is opened.
 
@@ -201,6 +206,18 @@ All question answering goes through one component, [QuestionPlayer](../app/src/u
 | `test` | Checkpoints, placement check, mini-tests | No hints or feedback until the end. A question navigator, free movement back and forward, flag for review, optional countdown. Answers are recorded together on submit; leaving early records nothing. |
 
 In both modes a student can cross out choices they have ruled out. While a session or mini-test is open, the navigation is hidden so the question has the whole screen.
+
+**Lessons are done, not only read.** A lesson has three kinds of step that ask the student to act:
+
+| Step | What the student does | Where it lives |
+| --- | --- | --- |
+| Worked example | Reveals the solution one step at a time, after trying each step in their head. | [Lesson.tsx](../app/src/ui/screens/Lesson.tsx) |
+| Field lab (twelve skills) | Moves sliders and watches a drawing respond, or taps and sorts words, until a short list of tasks is cleared. | [ui/labs/](../app/src/ui/labs/); rules in [core/labs.ts](../app/src/core/labs.ts), words in [content/labs.ts](../app/src/content/labs.ts) |
+| Your turn | Answers the two gentlest questions the skill has, preferring ones not met before. The answers are recorded like any others. | [TryIt.tsx](../app/src/ui/components/TryIt.tsx), `buildTryIt` in [adaptive.ts](../app/src/core/adaptive.ts) |
+
+A maths lab is data plus a drawing. [core/labs.ts](../app/src/core/labs.ts) lists each lab's sliders and its tasks, and each task is a function that says whether the sliders' current position clears it. A test tries every position the sliders can take and fails if a task can never be cleared, or is already cleared when the lab opens. The drawings are SVG made in code on one shared grid ([Graph.tsx](../app/src/ui/labs/Graph.tsx)), so they repaint with the theme and need no images. A lab keeps nothing: clearing its tasks is practice, not a score.
+
+Passages may contain a table: consecutive lines written as cells separated by ` | ` are drawn as a real table, with the line above as its caption.
 
 ### 3.5 Storage on the device
 
@@ -561,7 +578,8 @@ The server speaks plain HTTP and does not handle TLS. For real use it should sit
 | [features.test.ts](../app/tests/features.test.ts) | Vitest | Today's plan, grade pacing, badges, celebrations, import and migration, URL routing, the sharing summary, sharing ids and sync codes, answer-choice ordering, subject courses, and the themes: each has a stylesheet block, a matching preview and readable contrast on every surface. Also accounts: the username and password rules, that the app and the server apply the same ones, and which progress a device keeps after each kind of sign-in. |
 | [content.test.ts](../app/tests/content.test.ts) | Vitest | The built-in curriculum and bank: unique ids, real skills, skill ids that name their section, complete lessons, valid answers, prerequisite order, subject weights that sum to 1. |
 | [content-packs.test.ts](../app/tests/content-packs.test.ts) | Vitest | The pack validator, every shipped pack, the manifest matching the files, the bank growing correctly, and the service worker's build stamp. |
-| [ui.smoke.test.ts](../app/tests/ui.smoke.test.ts) | Vitest | Every screen and both question-player modes render to HTML without an error, using minimal stand-ins for browser objects. That includes the sign-in screen and the signed-in Settings. |
+| [ui.smoke.test.ts](../app/tests/ui.smoke.test.ts) | Vitest | Every screen and both question-player modes render to HTML without an error, using minimal stand-ins for browser objects. That includes the sign-in screen, the signed-in Settings, every field lab and the lesson's closing questions. |
+| [labs.test.ts](../app/tests/labs.test.ts) | Vitest | The maths behind each lab; that every lab task can be cleared with the lab's own sliders and none is cleared at the start; the integrity of the Reading and Writing lab content; which questions a lesson ends with; and that tables in passages are drawn as tables. |
 | [server.test.mjs](../server/test/server.test.mjs) | Node's test runner | The real HTTP server against an in-memory database: save, read, update, delete; recounted figures; access control between students; malformed input; SQL text stored harmlessly; cross-site writes; teacher access and its lockout; running with and without a trusted proxy; the full student list; path traversal. With login on: sign-up, sign-in, recovery, password change, sign-out and account deletion; that no secret is stored unhashed; that device tokens are refused; both guessing limits; temporary passwords. And the backup command, against a database file that is still open. |
 | The image check in [ci.yml](../.github/workflows/ci.yml) | Docker, in CI only | The container image builds, serves the app, the dashboard and the API, runs the server as an unprivileged user, and can create an account on three kinds of host storage. |
 
@@ -641,6 +659,7 @@ Problems found in the first review of this code and since fixed: sharing needing
 | Add a field to the student's data | Add it to `AppState` in `types.ts`, give it a default in `defaultState`, and handle its absence in `migrate`. If the teacher should see it, add it to `validate.mjs` and `db.mjs` too. |
 | Add a screen | Add a member to `Route` in `store.tsx`, add it to the list of plain routes if it should have a URL, add a case in `App.tsx`, and add a render test. |
 | Add a way to change state | Write a pure function in `session.ts` and call it through `update`. Do not modify state inside a component. |
+| Add or change a field lab | For a maths lab, add its sliders and tasks to `MATH_LABS` in `core/labs.ts`, a drawing in `ui/labs/MathLabs.tsx`, and the skill to `MATH_LAB_FOR_SKILL`. For a word lab, edit the sentences and verdicts in `content/labs.ts`. The tests then check that every task can be cleared and that the content is complete. See [CONTENT.md](CONTENT.md). |
 | Add a colour theme | Add the id to `ThemeId` and an entry to `THEMES` in `themes.ts`, and a matching `:root[data-theme='…']` block of colour tokens in `styles.css`. For a dark theme, also add it to the shared dark rule. The tests then check its contrast and its preview. |
 | Restyle a component | Change its rule in `styles.css`. Use the tokens for colour, size and spacing instead of new fixed values, so every theme and screen stays consistent. |
 | Add an API endpoint | Add the route in `app.mjs`, validation in `validate.mjs`, a prepared statement in `db.mjs`, and a test. Update [SERVER.md](SERVER.md). |

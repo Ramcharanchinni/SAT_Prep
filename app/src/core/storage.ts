@@ -5,7 +5,9 @@ import { answerCredit } from './mastery';
 import { DEFAULT_THEME } from './themes';
 
 export const SCHEMA_VERSION = 1;
-const KEY = 'sat-ascend:state';
+/** Where the student's progress is kept on the device. */
+export const STATE_KEY = 'sat-ascend:state';
+const KEY = STATE_KEY;
 const MAX_ATTEMPTS_KEPT = 2000;
 /** Far more than the question bank holds; a bound so a damaged or hostile save cannot grow without limit. */
 export const MAX_FIRST_TRIES_KEPT = 5000;

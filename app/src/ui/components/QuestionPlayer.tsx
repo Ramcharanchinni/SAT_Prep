@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Question } from '../../core/types';
 import { canRevealSolution, feedbackMessage, isBreakDue, isRapidGuessing, isSprCorrect, normalizeSpr, validateSpr } from '../../core/guardrails';
-import { recordAnswer } from '../../core/session';
+import { recordAnswer, recordUnanswered } from '../../core/session';
 import { skillById } from '../../content';
 import { useApp } from '../store';
 import { Modal, Multiline, Pill } from './Bits';
+import { GridIn } from './GridIn';
 import { Icon } from './Icon';
 
 export interface PlayerResult { question: Question; response: string; correct: boolean; hintsUsed: number; seconds: number; }
@@ -19,6 +20,8 @@ interface Props {
    */
   mode: 'learn' | 'test';
   timeLimitSec?: number;
+  /** Test mode: what the "Leave this session?" dialog says, when it is not simply that nothing will be scored. */
+  exitNote?: string;
   onFinish: (results: PlayerResult[]) => void;
   onExit: () => void;
 }
@@ -34,7 +37,7 @@ function isRight(q: Question, response: string): boolean {
   return q.type === 'mcq' ? Number(response) === q.answer : isSprCorrect(response, q.answer);
 }
 
-export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish, onExit }: Props) {
+export function QuestionPlayer({ title, questions, mode, timeLimitSec, exitNote, onFinish, onExit }: Props) {
   const app = useApp();
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -60,19 +63,29 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
   const skill = q ? skillById.get(q.skillId) : undefined;
   const isTest = mode === 'test';
 
-  // Exam timer (test mode). When it hits zero, submit whatever has been answered.
+  // Exam timer (test mode). It follows the clock, not a count of ticks: a browser slows or stops the
+  // ticks of a hidden tab or a phone that is put away, and the time limit must not stretch with them.
+  const deadline = useRef(Date.now() + (timeLimitSec ?? 0) * 1000);
   useEffect(() => {
     if (!timeLimitSec) return;
-    const t = setInterval(() => setRemaining((r) => r - 1), 1000);
-    return () => clearInterval(t);
+    const tick = () => setRemaining(Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)));
+    const t = setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); };
   }, [timeLimitSec]);
+  // When it hits zero, submit whatever has been answered. An entry still being typed ("1/") is not an answer.
   useEffect(() => {
     if (!timeLimitSec || remaining > 0) return;
     const l = live.current;
+    const now = questions[l.idx];
     addTime(l.idx);
-    finishTest({ ...l.answers, [l.idx]: responseOf(questions[l.idx], l.selected, l.spr) });
+    finishTest({ ...l.answers, [l.idx]: now.type === 'spr' && !validateSpr(l.spr).ok ? '' : responseOf(now, l.selected, l.spr) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remaining]);
+
+  // The browser's Back (a phone's back button or edge swipe) asks before leaving, like the Exit button.
+  const { onBack } = app;
+  useEffect(() => onBack(() => setDialog((d) => d ?? 'exit')), [onBack]);
 
   const isCorrect = useMemo(() => (q ? isRight(q, responseOf(q, selected, spr)) : false), [q, selected, spr]);
 
@@ -88,7 +101,10 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
     const choice = k.length === 1 ? Math.max('abcd'.indexOf(k), '1234'.indexOf(k)) : -1;
     if (choice >= 0 && q.type === 'mcq' && !submitted) { e.preventDefault(); setSelected(isTest && selected === choice ? null : choice); return; }
     if (k === 'h' && !isTest && !submitted && hintsUsed < q.hints.length) { e.preventDefault(); setHintsUsed(hintsUsed + 1); return; }
-    if (k !== 'enter' || tag === 'BUTTON') return; // Enter on a focused button presses that button and nothing else
+    if (k !== 'enter') return;
+    // Enter on a focused button presses that button and nothing else. A choice is the exception: it keeps the
+    // focus after a click, and Enter there must move on, not press the choice a second time and clear it.
+    if (tag === 'BUTTON' && !el?.classList.contains('choice')) return;
     e.preventDefault();
     const atEnd = idx + 1 >= questions.length;
     if (isTest) { if (atEnd) trySubmit(); else jump(idx + 1); }
@@ -170,13 +186,15 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
     if (finished.current) return;
     finished.current = true;
     // Unanswered questions count as incorrect so scoring stays honest, but only answered ones train the model.
+    // A blank is still marked and explained on the results page, so its first try is spent and it comes back for review.
     const all: PlayerResult[] = questions.map((x, i) => {
       const response = saved[i] ?? '';
       return { question: x, response, correct: isRight(x, response), hintsUsed: 0, seconds: spent.current[i] ?? 0 };
     });
-    const answered = all.filter((r) => r.response !== '');
-    app.addSessionSeconds(answered.reduce((a, r) => a + r.seconds, 0));
-    app.update((s) => answered.reduce((acc, r) => recordAnswer(acc, { question: r.question, correct: r.correct, hintsUsed: 0, seconds: r.seconds }), s));
+    app.addSessionSeconds(all.reduce((a, r) => a + (r.response === '' ? 0 : r.seconds), 0));
+    app.update((s) => all.reduce((acc, r) => (r.response === ''
+      ? recordUnanswered(acc, r.question)
+      : recordAnswer(acc, { question: r.question, correct: r.correct, hintsUsed: 0, seconds: r.seconds })), s));
     onFinish(all);
   }
 
@@ -256,7 +274,7 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
                 const state = submitted ? (i === q.answer ? 'right' : i === selected ? 'wrong' : '') : selected === i ? 'sel' : '';
                 return (
                   <div key={i} className={`choice-row ${eliminated.has(i) ? 'elim' : ''}`}>
-                    <button className={`choice ${state}`} disabled={submitted} onClick={() => setSelected(isTest && selected === i ? null : i)} aria-pressed={selected === i}>
+                    <button className={`choice ${state}`} disabled={submitted} onClick={(e) => setSelected(isTest && selected === i && e.detail <= 1 ? null : i)} aria-pressed={selected === i}>
                       <span className="letter">{LETTERS[i]}</span><span>{c}</span>
                     </button>
                     {!submitted && <button className="elim-btn" title="Cross out this choice" aria-label={`${eliminated.has(i) ? 'Restore' : 'Cross out'} choice ${LETTERS[i]}`} onClick={() => toggleElim(i)}>{eliminated.has(i) ? 'undo' : <Icon name="cross" size={16} />}</button>}
@@ -265,15 +283,11 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
               })}
             </div>
           ) : (
-            <div className="spr">
-              <label htmlFor="spr">Your answer (grid-in)</label>
-              <input id="spr" inputMode="decimal" autoComplete="off" value={spr} disabled={submitted} maxLength={7}
-                onChange={(e) => { setSpr(e.target.value); setSprError(''); }}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !submitted) { if (!isTest) check(); else if (last) trySubmit(); else jump(idx + 1); } }}
-                placeholder="e.g. 14, 2.5, 3/4, -7" />
-              {sprError && <div className="err" role="alert">{sprError}</div>}
+            <GridIn id="spr" label="Your answer (grid-in)" value={spr} disabled={submitted} error={sprError}
+              onChange={(v) => { setSpr(v); setSprError(''); }}
+              onEnter={() => { if (!isTest) check(); else if (last) trySubmit(); else jump(idx + 1); }}>
               <div className="muted small">Fractions and decimals are both accepted. Do not type units or %.</div>
-            </div>
+            </GridIn>
           )}
 
           {!isTest && !submitted && q.hints.slice(0, hintsUsed).map((h, i) => (
@@ -332,7 +346,7 @@ export function QuestionPlayer({ title, questions, mode, timeLimitSec, onFinish,
           <button className="secondary" onClick={() => setDialog(null)}>Keep going</button>
           <button className="primary" onClick={onExit}>Leave</button>
         </>}>
-          <p>{isTest ? 'This test will not be scored if you leave now. You can start a fresh one any time.' : 'The questions you already answered are saved.'}</p>
+          <p>{isTest ? exitNote ?? 'This test will not be scored if you leave now. You can start a fresh one any time.' : 'The questions you already answered are saved.'}</p>
         </Modal>
       )}
 

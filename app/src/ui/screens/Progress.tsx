@@ -49,7 +49,7 @@ export function Progress() {
           <h1>Progress</h1>
           <p className="muted">
             {estimateReady(state)
-              ? `Estimated ${est.total}${est.atCeiling ? '+' : ''} · R&W ${est.rw.score}${est.rw.atCeiling ? '+' : ''} · Math ${est.math.score}${est.math.atCeiling ? '+' : ''} · from first tries only${est.ceiling < 1600 ? `, up to about ${est.ceiling}` : ''}`
+              ? `Estimated ${est.total}${est.atCeiling ? '+' : ''} · R&W ${est.rw.score}${est.rw.atCeiling ? '+' : ''} · Math ${est.math.score}${est.math.atCeiling ? '+' : ''} · from first tries only${est.ceiling < 1600 ? `, up to about ${est.ceiling}` : ''}${est.settled && est.limit !== 'untested' ? ' · you have met nearly every question, so it will hardly move until new ones arrive' : ''}`
               : `Answer ${MIN_ANSWERS_FOR_ESTIMATE - total} more questions to unlock your score estimate.`}
           </p>
         </div>
