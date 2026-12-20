@@ -88,7 +88,9 @@ Each stage ends with a checkpoint of **10 questions**:
 
 A score of **80%** or more passes. Passing the checkpoint of the stage the student is currently on unlocks the next stage. Passing an earlier checkpoint again changes nothing. A checkpoint can be retaken at any time and draws a fresh, reshuffled set.
 
-Unanswered questions count as wrong. Leaving a checkpoint before submitting records nothing.
+**Questions the student has not met are preferred.** After the set is drawn, each question the student has answered before is swapped for one of the **same level** they have not met, where one exists. A checkpoint should test the skill, not the memory of an explanation, and swapping level for level keeps it exactly as hard as it would have been. Stage 1 has few level 1 and 2 questions, so a student who has practised all of them will still see repeats there.
+
+Unanswered questions count as wrong. Leaving a checkpoint before submitting records nothing. The browser's Back button, or a phone's back gesture, asks before leaving any session, exactly like the Exit button.
 
 ## 3. Mastery
 
@@ -146,12 +148,23 @@ Source: [adaptive.ts](../app/src/core/adaptive.ts), [courses.ts](../app/src/core
 
 | Session | Size | How questions are chosen |
 | --- | --- | --- |
-| **Practice** one skill | 5 | Questions the student has not seen in their last 40 answers come first. Among those, the closest to the target difficulty come first, and easier ones break a tie. |
-| **Mixed practice** for one subject | 8 | The subject's unlocked skills are ordered weakest first. One question is taken from each skill in turn, then a second from each, until there are eight. Within a skill the order is as for practice, looking back 60 answers. |
-| **Review** | up to 10 | The questions in the review queue that are due now. |
-| **Checkpoint** | 10 | See [section 2](#stage-checkpoints). Random each time. |
+| **Practice** one skill | 5 | See [the order below](#the-order-within-a-skill), looking back 40 answers. |
+| **Mixed practice** for one subject | 8 | The subject's unlocked skills are ordered weakest first. One question is taken from each skill in turn, then a second from each, until there are eight. Within a skill the order is [the same](#the-order-within-a-skill), looking back 60 answers. |
+| **Your turn**, at the end of a lesson | 2 | The skill's questions the student has never met come first, then the easiest first. Answered in the lesson itself, with one optional hint, and recorded like any other answer. |
+| **Review** | up to 10 | The questions in the review queue that are due now and belong to a stage the student has unlocked. |
+| **Checkpoint** | 10 | See [section 2](#stage-checkpoints). Random each time, preferring questions not yet met. |
 | **Placement check** | 12 | See [section 2](#the-placement-check). Random each time. |
 | **Mini-test module** | 8 | See [section 5](#5-mini-tests). |
+
+### The order within a skill
+
+A skill's questions are served in this order:
+
+1. Questions **within two levels** of the student's target difficulty come before those further off. A question three levels too hard or too easy teaches little, so it is served only when nothing nearer is left.
+2. Within each of those two groups, questions **not answered lately** come first: the closest to the target, with easier ones breaking a tie.
+3. Then the questions answered lately, **the one answered longest ago first**.
+
+Rule 3 matters once a student has been through a small pool. The pool then comes round in turn, and the student is not handed the same five questions session after session.
 
 ### Order of answer choices
 
@@ -171,7 +184,9 @@ A mini-test is a short version of one section of the digital SAT, which adapts b
 1. **Module 1** has 8 questions.
 2. A score of **60%** or more on Module 1 routes the student to the **harder** Module 2. Anything less routes to the **easier** one. Module 2 also has 8 questions and never repeats one from Module 1.
 3. Each module has a countdown: **71 seconds per question** for Reading & Writing and **95 seconds per question** for Math, taken from the real test's pace (32 minutes for 27 questions, and 35 for 22). When time runs out the module is submitted as it stands.
-4. There are no hints or explanations until the end. Leaving early records nothing.
+4. There are no hints or explanations until the end.
+5. The countdown follows the clock, not a count of ticks, so it keeps running while the tab is hidden or the phone is put away, as the real test's does.
+6. Each module is recorded when it is submitted. Leaving during Module 1 records nothing. Leaving during Module 2 gives no test result, but Module 1's answers are already part of the student's record, and the leave dialog says so.
 
 **Scaled score.** With `p1` and `p2` the fraction correct on each module:
 
@@ -220,7 +235,7 @@ Three rules keep it honest:
 3. Turn the rating into a score. Up to the rating of a level-5 question (1450) it is a straight line: `200 + 600 × (ability − 800) ÷ 700`, which gives about 760 at 1450. Above that the line flattens: the last 40 points run from 1450 to 1650, a rating at which the hardest questions are answered right about three times in four. The score is limited to 200–800 and rounded to the nearest 10.
 4. If that is above either limit below, show the limit.
 
-The total is the two section scores added together. A brand-new student is at 290 per section, 580 in total.
+The total is the two section scores added together. A brand-new student is at 290 per section, 580 in total. The limit a student's own record sets is never below that starting score: fewer than three right answers is no evidence of a level, and it is not shown as a limit either.
 
 **The two limits** work the same way: evidence up to a level vouches for scores **one level beyond it**, and no further.
 
@@ -241,8 +256,10 @@ So a student who gets every easy and medium question right, and nothing harder, 
 
 | Limit | What the student is told |
 | --- | --- |
-| Not yet answered harder questions right | That the score is held until they answer harder questions right the first time: Level 4 and 5 in practice, or the harder module of a mini-test. |
-| The bank has nothing harder | To take a full-length official practice test, because their real level may be higher. |
+| Not yet answered harder questions right | That the score is held until they answer harder questions right the first time: Level 4 and 5 in practice, or the harder module of a mini-test. This is said only while the section still holds questions the student has not met that could lift the limit. |
+| The bank has nothing harder left to offer | To take a full-length official practice test, because their real level may be higher. |
+
+**When the estimate has settled.** Only first tries count, so once a student has met **90%** of a section's questions the number can hardly move, whatever they have learned since. The app then says so in place of the confidence label, and points to an official practice test, until new questions arrive.
 
 The dial fades the part of the scale above what the bank covers.
 
@@ -267,13 +284,16 @@ Source: [review.ts](../app/src/core/review.ts).
 Missed questions are brought back at growing intervals, a method known as Leitner boxes.
 
 - A question enters the queue the first time it is answered **wrong**. Questions answered correctly the first time never enter.
-- It is next due after **1 day**. Each correct answer moves it to the next interval: **3**, **7**, then **14 days**.
+- It is next due after **1 day**. Each correct answer **on or after the due date** moves it to the next interval: **3**, **7**, then **14 days**.
 - A correct answer at the 14-day interval removes it from the queue.
 - A wrong answer at any point sends it back to the 1-day interval.
+- A correct answer **before** the due date changes nothing. The question was seen too recently for that to prove anything.
 
-So a missed question must be answered correctly four times in a row, spread over about 25 days, before it leaves the queue.
+So a missed question must be answered correctly four times in a row, spread over about 25 days, before it leaves the queue. It cannot be cleared by answering it four times in one sitting.
 
-The schedule is updated whenever the question is answered, in any kind of session, not only in a review session.
+The schedule is updated whenever the question is answered, in any kind of session, not only in a review session. A question left blank in a test that has been marked also enters the queue: its answer has been shown.
+
+**Questions from a locked stage wait.** A placement check or a mini-test can put a hard question from a later stage into the queue. It is not offered for review, or counted as due, until the student has unlocked that question's stage.
 
 When the app counts what is due, it leaves out questions that are not in the bank at that moment, such as one from a content pack that has not loaded yet. They stay in the queue and are counted again once the pack is there.
 
@@ -338,6 +358,15 @@ A module's status is the first of these that applies: *Locked* (its stage is not
 **Course progress** is the number of completed steps divided by three times the number of modules.
 
 **Priority subjects.** Each course gets a score of `exam weight × (1 − average mastery)`: how much of the test it is worth, times how much the student still has to gain. The top three that are not fully mastered are shown first, with the reason in a sentence. The order changes as the student practises.
+
+### Vocabulary
+
+Source: [vocab.ts](../app/src/core/vocab.ts). The vocabulary section stands beside the Reading and Writing courses and keeps its own record, `vocab`, in the saved state.
+
+- A quiz has **10** words. Each shows a sentence with a blank and four choices: the word and three others of the same part of speech, never a near-synonym of the answer.
+- Words not yet known come first, in a fresh order each time.
+- A word is **known** after **2** right answers in a row. A miss starts the count again.
+- Quiz time counts toward the day's study minutes and the streak. Vocabulary answers do not touch skill ratings, the review queue or the score estimate: those are built from SAT-style questions only.
 
 ## 10. Badges, quests, rank and celebrations
 
@@ -424,9 +453,12 @@ Grid-in answers follow the real test's rules:
 
 - at most **5** characters, or **6** when the answer is negative;
 - only digits, one decimal point, one fraction bar and a leading minus sign;
-- a fraction may not have a denominator of zero.
+- a fraction may not have a denominator of zero;
+- no mixed numbers and no space between digits: `1 1/2` is refused with a message, and is entered as `3/2` or `1.5`.
 
 Any form with the same value is accepted, to within 0.0001: `1/8`, `.125` and `0.125` are the same answer.
+
+The field asks a phone for its number pad, which has no minus sign and no fraction bar. Two keys beside the field supply them, so a negative or fractional answer can be entered on any device.
 
 ### Privacy
 
@@ -449,7 +481,8 @@ A nickname must be 2 to 20 characters of letters, numbers, spaces, hyphens, unde
 - **Rapid guessing.** If at least 3 of the last 4 answers took under 8 seconds and at least 2 of them were wrong, the student is asked to slow down.
 - **Checkpoints mean something.** The pass mark is 80%, and unanswered questions count as wrong.
 - **Honest scores.** No estimate is shown anywhere before 10 answers.
-- **Only real answers train the model.** In a test, a question left blank lowers the score but does not change the skill's rating.
+- **Only real answers train the model.** In a test, a question left blank lowers the score but does not change the skill's rating. Because the results page then shows its answer, its first try is spent (worth nothing) and it joins the review queue. An entry still being typed when time runs out, such as `1/`, counts as blank, not as a wrong answer.
+- **One student, two tabs.** A tab takes over progress saved by another tab before it saves its own, so neither tab's work overwrites the other's.
 
 ### Tone
 
@@ -469,6 +502,8 @@ Feedback is always encouraging. A wrong answer is met with a message such as "Mi
 | Hint cost | 0.2 of credit each, never below 0.5 | `answerCredit`, mastery.ts |
 | Target difficulty offset | rating + 60 | `targetDifficulty`, mastery.ts |
 | Practice set size | 5 | `buildPractice`, called in Session.tsx |
+| Questions at the end of a lesson | 2 | `buildTryIt`, adaptive.ts |
+| A question is "far" from the target beyond | 2 levels | `FAR_LEVELS`, adaptive.ts |
 | Mixed practice size | 8 | `buildCoursePractice`, courses.ts |
 | Review session size | up to 10 | Session.tsx |
 | Checkpoint size and pass mark | 10 questions, 80% | `buildCheckpoint`, adaptive.ts; `CHECKPOINT_PASS_RATE`, guardrails.ts |
@@ -484,6 +519,7 @@ Feedback is always encouraging. A wrong answer is met with a message such as "Mi
 | What the bank covers | a level with at least 8 questions at or above it; the limit is one level beyond | `sectionCeiling`, `MIN_QUESTIONS_AT_LEVEL`, scoring.ts |
 | What a student has shown | a level with at least 3 right first tries at or above it; the limit is one level beyond | `testedCeiling`, `MIN_RIGHT_AT_LEVEL`, scoring.ts |
 | Level-5 questions needed for the top of the scale | 8 in the bank, and 8 answered right on the first try by the student | `MIN_HARDEST_FOR_TOP`, scoring.ts |
+| Share of a section's questions met before its estimate is called settled | 90% | `SETTLED_SHARE`, scoring.ts |
 | Confidence thresholds | 15 and 60 first tries | `estimateSection`, scoring.ts |
 | First tries kept | up to 5,000 | `MAX_FIRST_TRIES_KEPT`, storage.ts |
 | Answers before an estimate is shown | 10 | `MIN_ANSWERS_FOR_ESTIMATE`, scoring.ts |

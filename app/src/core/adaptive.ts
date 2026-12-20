@@ -13,23 +13,56 @@ export function shuffle<T>(arr: T[], rng: Rng = Math.random): T[] {
   return a;
 }
 
-/** Practice set for one skill: ordered by closeness to target difficulty, recently-seen questions last. */
+/** A question more than this many levels from the student's target is served only when nothing nearer is left. */
+const FAR_LEVELS = 2;
+
+/** Where each question answered in the last `span` answers sits in that run: a larger number is more recent. */
+export function lastAnswered(state: AppState, span: number): Map<string, number> {
+  const when = new Map<string, number>();
+  state.attempts.slice(-span).forEach((a, i) => when.set(a.questionId, i));
+  return when;
+}
+
+/**
+ * The order in which one skill's questions are served.
+ *  1. Questions within two levels of the target come before those further off: a question three
+ *     levels too hard or too easy teaches little.
+ *  2. Within each group, questions not answered lately come first, nearest the target first.
+ *  3. Then the ones answered lately, longest ago first. So when a student has been through a small
+ *     pool, it comes round in turn; the same handful is not served again and again.
+ */
+export function practiceOrder(pool: Question[], target: number, when: Map<string, number>): Question[] {
+  const off = (q: Question) => Math.abs(q.difficulty - target);
+  const far = (q: Question) => Number(off(q) > FAR_LEVELS);
+  const last = (q: Question) => when.get(q.id) ?? -1;
+  return [...pool].sort((a, b) => far(a) - far(b) || last(a) - last(b) || off(a) - off(b) || a.difficulty - b.difficulty);
+}
+
+/** Practice set for one skill: near the target difficulty, with recently answered questions last. */
 export function buildPractice(skillId: string, state: AppState, questions: Question[], size = 5): Question[] {
   const pool = questions.filter((q) => q.skillId === skillId);
-  const target = targetDifficulty(state.skills[skillId]);
-  const recent = new Set(state.attempts.slice(-40).map((a) => a.questionId));
-  return [...pool]
-    .sort((a, b) => {
-      const ra = recent.has(a.id) ? 1 : 0;
-      const rb = recent.has(b.id) ? 1 : 0;
-      if (ra !== rb) return ra - rb;
-      return Math.abs(a.difficulty - target) - Math.abs(b.difficulty - target) || a.difficulty - b.difficulty;
-    })
+  return practiceOrder(pool, targetDifficulty(state.skills[skillId]), lastAnswered(state, 40)).slice(0, size);
+}
+
+/**
+ * The questions a lesson ends with: the gentlest ones the skill has, so a student can use what
+ * they have just read. Questions they have never met come first.
+ */
+export function buildTryIt(skillId: string, state: AppState, questions: Question[], size = 2): Question[] {
+  const met = state.firstTries ?? {};
+  return questions
+    .filter((q) => q.skillId === skillId)
+    .sort((a, b) => Number(Object.hasOwn(met, a.id)) - Number(Object.hasOwn(met, b.id)) || a.difficulty - b.difficulty || a.id.localeCompare(b.id))
     .slice(0, size);
 }
 
-/** Stage checkpoint: questions from skills up to this stage, near the stage's difficulty. */
-export function buildCheckpoint(stage: StageId, skills: Skill[], questions: Question[], rng: Rng = Math.random, size = 10): Question[] {
+/**
+ * Stage checkpoint: questions from skills up to this stage, near the stage's difficulty.
+ * `met` says which questions the student has answered before. A question they have met is swapped
+ * for one of the same level they have not, where there is one, so the checkpoint tests the skill
+ * and not the memory of an explanation, without becoming harder or easier.
+ */
+export function buildCheckpoint(stage: StageId, skills: Skill[], questions: Question[], rng: Rng = Math.random, size = 10, met: (questionId: string) => boolean = () => false): Question[] {
   const ids = new Set(skills.filter((s) => s.stage <= stage).map((s) => s.id));
   const currentIds = new Set(skills.filter((s) => s.stage === stage).map((s) => s.id));
   const eligible = questions.filter((q) => ids.has(q.skillId));
@@ -40,7 +73,14 @@ export function buildCheckpoint(stage: StageId, skills: Skill[], questions: Ques
   const cur = shuffle(pool.filter((q) => currentIds.has(q.skillId)), rng);
   const prev = shuffle(pool.filter((q) => !currentIds.has(q.skillId)), rng);
   const nCur = Math.min(cur.length, Math.max(Math.ceil(size * 0.6), size - prev.length));
-  const picked = [...cur.slice(0, nCur), ...prev.slice(0, size - nCur)];
+  const take = (list: Question[], n: number): Question[] => {
+    const spare = list.slice(n).filter((q) => !met(q.id));
+    return list.slice(0, n).map((q) => {
+      const i = met(q.id) ? spare.findIndex((s) => s.difficulty === q.difficulty) : -1;
+      return i < 0 ? q : spare.splice(i, 1)[0];
+    });
+  };
+  const picked = [...take(cur, nCur), ...take(prev, size - nCur)];
   return shuffle(picked, rng).slice(0, size);
 }
 

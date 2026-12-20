@@ -1,4 +1,6 @@
 // Spaced repetition (Leitner boxes): missed questions return after 1, 3, 7, then 14 days.
+// A question moves up a box only when it is answered right on or after its due date, so the four
+// right answers it takes to leave the queue are spread over about 25 days, never packed into one sitting.
 import type { ReviewItem } from './types';
 
 const INTERVAL_DAYS = [1, 3, 7, 14];
@@ -7,6 +9,8 @@ export function scheduleReview(queue: ReviewItem[], questionId: string, correct:
   const existing = queue.find((r) => r.questionId === questionId);
   const rest = queue.filter((r) => r.questionId !== questionId);
   if (!existing && correct) return queue; // only missed questions enter the queue
+  // Right again before it is due: seen too recently to prove anything. The wait stays as it was.
+  if (existing && correct && now.getTime() < new Date(existing.due).getTime()) return queue;
   const box = existing ? (correct ? existing.box + 1 : 1) : 1;
   if (box > INTERVAL_DAYS.length) return rest; // graduated
   const due = new Date(now.getTime() + INTERVAL_DAYS[box - 1] * 86400000).toISOString();

@@ -51,6 +51,16 @@ describe('screens render', () => {
   it('home shows the walkthrough on first run only', async () => {
     expect(await render('#/home', seed(false))).toContain('How SAT Ascend works');
   });
+  it('vocabulary: the section lists its eight sets, and Courses and Practice link to it', async () => {
+    const html = await render('#/vocab', { ...seed(), vocab: { candid: 2, wry: 1 } });
+    expect(html).toContain('Vocabulary');
+    expect(html).toContain('Tone and attitude');
+    expect(html).toContain('Familiar words, unfamiliar meanings');
+    expect(html).toContain('Mixed quiz');
+    expect(html).toMatch(/1<!-- --> of <!-- -->80<!-- --> words known/);
+    expect(await render('#/courses', seed())).toContain('Open vocabulary');
+    expect(await render('#/practice-hub', seed())).toContain('Open vocabulary');
+  });
   it('course, practice, tests, settings', async () => {
     expect(await render('#/course', seed())).toContain('Course map');
     expect(await render('#/practice-hub', seed())).toContain('Spaced review');
@@ -58,6 +68,9 @@ describe('screens render', () => {
     const settings = await render('#/settings', seed());
     expect(settings).toContain('Import progress');
     expect(settings).toContain('Larger text');
+    // The grade set at the start can be changed later: the course runs from grade 9 to 12.
+    expect(settings).toContain('<label>Grade<select>');
+    expect(settings).toContain('<option value="11" selected="">Grade ');
     expect(settings).toContain('Share progress');
     for (const name of ['Trail', 'Ocean', 'Forest', 'Berry', 'Sunrise', 'Cotton candy', 'Unicorn', 'Superhero', 'Robot lab', 'Night hike', 'Outer space', 'Arcade']) expect(settings).toContain(name);
   });
@@ -76,10 +89,40 @@ describe('screens render', () => {
     expect(html).toContain('Stage 1 cleared');
     expect(html).toContain('badge earned');
   });
-  it('a lesson opens on step 1 of 6', async () => {
+  it('a lesson opens on step 1 of 7, or of 8 when the skill has a field lab', async () => {
     const html = await render('#/lesson/m-lin-eq', seed());
     expect(html).toContain('Linear Equations in One Variable');
-    expect(html).toMatch(/Step <!-- -->1<!-- --> of <!-- -->6|Step 1 of 6/);
+    expect(html).toMatch(/Step <!-- -->1<!-- --> of <!-- -->7|Step 1 of 7/);
+    expect(await render('#/lesson/m-lin-func', seed())).toMatch(/Step <!-- -->1<!-- --> of <!-- -->8|Step 1 of 8/);
+    expect(await render('#/lesson/rw-transitions', seed())).toMatch(/Step <!-- -->1<!-- --> of <!-- -->8|Step 1 of 8/);
+  });
+  it('every field lab renders, with its tasks and none of them cleared', async () => {
+    const { MATH_LABS } = await import('../src/core/labs');
+    const { MathLabView } = await import('../src/ui/labs/MathLabs');
+    const { JoinLab, SignpostLab, SubjectLab, StatementLabView } = await import('../src/ui/labs/WordLabs');
+    const { CENTRAL_LAB, INFERENCE_LAB } = await import('../src/content/labs');
+    for (const lab of Object.values(MATH_LABS)) {
+      const html = renderToString(createElement(MathLabView, { id: lab.id }));
+      expect(html, lab.id).toContain('Field tasks');
+      expect(html, lab.id).toMatch(/0<!-- --> of <!-- -->\d|0 of \d/);
+      expect(html, lab.id).toContain('type="range"');
+      expect(html, lab.id).not.toContain('NaN');
+    }
+    const copy = { title: 't', blurb: 'b', takeaway: 'k' };
+    for (const el of [createElement(JoinLab), createElement(SignpostLab), createElement(SubjectLab), createElement(StatementLabView, { lab: CENTRAL_LAB, copy }), createElement(StatementLabView, { lab: INFERENCE_LAB, copy })]) {
+      expect(renderToString(el)).toContain('Field tasks');
+    }
+  });
+  it('the lesson\'s closing questions render inside the app, for a multiple-choice and a typed-answer skill', async () => {
+    store.clear();
+    store.set('sat-ascend:state', JSON.stringify(seed()));
+    const { AppProvider } = await import('../src/ui/store');
+    const { TryIt } = await import('../src/ui/components/TryIt');
+    for (const skillId of ['rw-words', 'm-lin-eq', 'm-systems']) {
+      const html = renderToString(createElement(AppProvider, null, createElement(TryIt, { skillId })));
+      expect(html, skillId).toMatch(/Question <!-- -->1<!-- --> of <!-- -->2|Question 1 of 2/);
+      expect(html, skillId).toContain('Check answer');
+    }
   });
   it('the courses portal lists priority subjects and all eight courses', async () => {
     const html = await render('#/courses', seed());
@@ -152,6 +195,31 @@ describe('question player renders', () => {
     const questions = [QUESTIONS.find((q) => q.type === 'mcq')!, QUESTIONS.find((q) => q.type === 'spr')!];
     return renderToString(createElement(AppProvider, null, createElement(QuestionPlayer, { title: 'T', questions, mode, timeLimitSec: mode === 'test' ? 120 : undefined, onFinish() {}, onExit() {} })));
   }
+  it('a typed-answer field keeps the number pad and adds the two keys a phone\'s number pad lacks', async () => {
+    const { GridIn } = await import('../src/ui/components/GridIn');
+    const field = (value: string) => renderToString(createElement(GridIn, { id: 'a', label: 'Your answer', value, disabled: false, error: '', onChange() {}, onEnter() {} }));
+    const empty = field('');
+    expect(empty).toContain('inputMode="decimal"');
+    expect(empty).toContain('aria-label="Make the answer negative"');
+    expect(empty).toContain('aria-label="Add a fraction bar"');
+    // A minus sign already there is offered for removal, and a second fraction bar is not offered.
+    expect(field('-3')).toContain('aria-label="Remove the minus sign"');
+    expect(field('3/4')).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Add a fraction bar"/);
+  });
+  it('missed questions from a stage that is still locked wait for review until it opens', async () => {
+    const { reviewableAt, SKILLS } = await import('../src/content');
+    const stageOf = new Map(SKILLS.map((s) => [s.id, s.stage]));
+    const early = QUESTIONS.find((q) => stageOf.get(q.skillId) === 1)!;
+    const late = QUESTIONS.find((q) => stageOf.get(q.skillId) === 5)!;
+    expect(reviewableAt(2)(early.id)).toBe(true);
+    expect(reviewableAt(2)(late.id)).toBe(false);
+    expect(reviewableAt(5)(late.id)).toBe(true);
+    expect(reviewableAt(5)('not-in-the-bank')).toBe(false);
+    // Home counts only what a review session can show.
+    const due = new Date(Date.now() - 3600000).toISOString();
+    const state = { ...seed(), unlockedStage: 2 as const, review: [{ questionId: early.id, box: 1, due }, { questionId: late.id, box: 1, due }] };
+    expect(await render('#/home', state)).toContain('Review 1 missed question<');
+  });
   it('learn mode offers hints and a check button, no navigator', async () => {
     const html = await player('learn');
     expect(html).toContain('Check answer');

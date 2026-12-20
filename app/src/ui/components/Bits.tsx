@@ -79,8 +79,38 @@ export function Modal({ title, children, actions }: { title: string; children: R
   );
 }
 
+/**
+ * A passage, line by line. Lines written as cells separated by " | " are a table: the first of them
+ * is its heading row, and a plain line just above becomes its caption.
+ */
 export function Multiline({ text }: { text: string }) {
-  return <>{text.split('\n').map((l, i) => <p key={i} className="passage-line">{l}</p>)}</>;
+  const lines = text.split('\n');
+  const isRow = (l: string | undefined) => !!l && l.includes(' | ');
+  const out: ReactNode[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!isRow(lines[i])) {
+      // A line directly above a table is its title, and is drawn as the caption instead.
+      if (isRow(lines[i + 1]) && isRow(lines[i + 2]) && lines[i].trim()) continue;
+      out.push(<p key={i} className="passage-line">{lines[i]}</p>);
+      continue;
+    }
+    let end = i;
+    while (isRow(lines[end + 1])) end++;
+    if (end === i) { out.push(<p key={i} className="passage-line">{lines[i]}</p>); continue; }
+    const rows = lines.slice(i, end + 1).map((l) => l.split(' | ').map((c) => c.trim()));
+    const caption = i > 0 && lines[i - 1].trim() && !isRow(lines[i - 1]) ? lines[i - 1] : null;
+    out.push(
+      <div key={i} className="table-scroll">
+        <table className="data-table">
+          {caption && <caption>{caption}</caption>}
+          <thead><tr>{rows[0].map((c, j) => <th key={j} scope="col">{c}</th>)}</tr></thead>
+          <tbody>{rows.slice(1).map((r, k) => <tr key={k}>{r.map((c, j) => (j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j}>{c}</td>))}</tr>)}</tbody>
+        </table>
+      </div>,
+    );
+    i = end;
+  }
+  return <>{out}</>;
 }
 
 

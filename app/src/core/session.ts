@@ -23,6 +23,20 @@ export function recordAnswer(state: AppState, a: AnswerInput, now = new Date()):
   };
 }
 
+/**
+ * A question left blank in a test that has now been marked. The answer has been shown, so its first
+ * try is spent (worth nothing) and it comes back for review. No answer was given, so the skill's
+ * rating, the answer log and study time are left alone.
+ */
+export function recordUnanswered(state: AppState, question: Question, now = new Date()): AppState {
+  const firstTries = state.firstTries ?? {};
+  return {
+    ...state,
+    firstTries: Object.hasOwn(firstTries, question.id) ? firstTries : { ...firstTries, [question.id]: 0 },
+    review: scheduleReview(state.review, question.id, false, now),
+  };
+}
+
 export function recordTest(state: AppState, t: Omit<TestResult, 'id' | 'at'>, now = new Date()): AppState {
   const result: TestResult = { ...t, id: `${t.kind}-${now.getTime()}`, at: now.toISOString() };
   let unlockedStage = state.unlockedStage;

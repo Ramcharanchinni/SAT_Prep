@@ -1,11 +1,12 @@
 import type { Difficulty, Question } from '../core/types';
-import { SKILLS } from './curriculum';
+import { skillById, SKILLS } from './curriculum';
 import { MATH_QUESTIONS } from './questions-math';
 import { MATH_QUESTIONS_2 } from './questions-math-2';
 import { RW_QUESTIONS } from './questions-rw';
 import { RW_QUESTIONS_2 } from './questions-rw-2';
 
 export * from './curriculum';
+export * from './vocab';
 
 /**
  * The question bank. It starts with the questions built into the app and grows when
@@ -26,6 +27,16 @@ markTopLevels();
 
 /** True when the question is in the bank right now. Pack questions are missing until their pack has loaded. */
 export const hasQuestion = (id: string): boolean => questionById.has(id);
+
+/**
+ * Which missed questions can come back for review at this point in the climb: those in the bank
+ * whose skill's stage is open. A hard question from a stage that is still locked (met in the
+ * placement check or a mini-test) waits in the queue until the student gets there.
+ */
+export const reviewableAt = (unlockedStage: number) => (id: string): boolean => {
+  const q = questionById.get(id);
+  return !!q && (skillById.get(q.skillId)?.stage ?? 1) <= unlockedStage;
+};
 
 export function questionsForSkill(skillId: string): Question[] {
   return QUESTIONS.filter((q) => q.skillId === skillId);

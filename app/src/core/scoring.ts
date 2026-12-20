@@ -27,8 +27,13 @@ export interface SectionEstimate {
   ceiling: number;
   /** True when a limit, not the student's answers, set the score: their real level may be higher. */
   atCeiling: boolean;
-  /** 'untested': the student has not yet answered hard enough questions right. 'course': the bank has none harder. */
+  /** 'untested': the student has not yet answered hard enough questions right. 'course': the bank has none harder left to offer. */
   limit: Limit;
+  /** How many of this section's questions the student has met, and how many the section holds. */
+  met: number;
+  inBank: number;
+  /** True when nearly every question has been met. Only first tries count, so the estimate can hardly move until new questions arrive. */
+  settled: boolean;
 }
 
 /** An estimate is shown only after this many answers, so nobody sees a score built on no evidence. */
@@ -41,6 +46,8 @@ export const MIN_QUESTIONS_AT_LEVEL = 8;
 export const MIN_RIGHT_AT_LEVEL = 3;
 /** The top of the scale needs this many questions at the hardest level: in the bank, and answered right by the student. */
 export const MIN_HARDEST_FOR_TOP = 8;
+/** Once a student has met this share of a section's questions, its estimate is called settled. */
+export const SETTLED_SHARE = 0.9;
 /** The rating that earns the very top of the scale: the hardest questions answered right about three times in four. */
 export const TOP_SCORE_RATING = 1650;
 const HARDEST: Difficulty = 5;
@@ -131,24 +138,38 @@ export function testedCeiling(right: number[]): number {
 
 export function estimateSection(section: Section, state: AppState, questions: Question[]): SectionEstimate {
   const byId = new Map(questions.map((q) => [q.id, q]));
+  const firstTries = state.firstTries ?? {};
   const results: { rating: number; credit: number }[] = [];
   const right = [0, 0, 0, 0, 0, 0];
-  for (const [id, credit] of Object.entries(state.firstTries ?? {})) {
+  for (const [id, credit] of Object.entries(firstTries)) {
     const q = byId.get(id);
     // A question that is not in the bank right now (a pack that has not loaded) is left out.
     if (!q || sectionOf(q) !== section) continue;
     results.push({ rating: questionRating(q.difficulty), credit });
     right[q.difficulty] += credit;
   }
+  // What the student could still show: their record, plus every question they have yet to meet answered right.
+  const possible = [...right];
+  let inBank = 0;
+  for (const q of questions) {
+    if (sectionOf(q) !== section) continue;
+    inBank += 1;
+    if (!Object.hasOwn(firstTries, q.id)) possible[q.difficulty] += 1;
+  }
   const ceiling = sectionCeiling(section, questions);
-  const tested = testedCeiling(right);
+  // Too few right answers to have shown any level is no evidence either way: the limit is then the starting score, not below it.
+  const shown = levelReached(right, MIN_RIGHT_AT_LEVEL) > 0;
+  const tested = Math.max(testedCeiling(right), ratingToScore(INITIAL_RATING));
   const cap = Math.min(ceiling, tested);
   const uncapped = ratingToScore(abilityFrom(results));
   const confidence = results.length < 15 ? 'low' : results.length < 60 ? 'medium' : 'high';
   // A plus sign is shown only when a limit held the number down; the top of the scale needs none.
-  const atCeiling = results.length > 0 && uncapped >= cap && cap < TOP_SCORE;
-  const limit: Limit = !atCeiling ? 'none' : tested < ceiling ? 'untested' : 'course';
-  return { section, score: Math.min(uncapped, cap), confidence, ceiling, atCeiling, limit };
+  const atCeiling = shown && uncapped >= cap && cap < TOP_SCORE;
+  // "Answer harder questions right" is only said while there are unmet questions that could lift the limit.
+  const canLift = Math.min(ceiling, testedCeiling(possible)) > cap;
+  const limit: Limit = !atCeiling ? 'none' : tested < ceiling && canLift ? 'untested' : 'course';
+  const settled = inBank > 0 && results.length >= SETTLED_SHARE * inBank;
+  return { section, score: Math.min(uncapped, cap), confidence, ceiling, atCeiling, limit, met: results.length, inBank, settled };
 }
 
 export function estimateTotal(state: AppState, questions: Question[]) {
@@ -160,7 +181,7 @@ export function estimateTotal(state: AppState, questions: Question[]) {
   // If either half was held down by a limit, the true total may be higher than the one shown.
   // Harder questions the student has not tried yet come first: that is the limit they can do something about.
   const limit: Limit = rw.limit === 'untested' || math.limit === 'untested' ? 'untested' : rw.limit === 'course' || math.limit === 'course' ? 'course' : 'none';
-  return { rw, math, total: rw.score + math.score, confidence, ceiling: rw.ceiling + math.ceiling, atCeiling: rw.atCeiling || math.atCeiling, limit };
+  return { rw, math, total: rw.score + math.score, confidence, ceiling: rw.ceiling + math.ceiling, atCeiling: rw.atCeiling || math.atCeiling, limit, settled: rw.settled || math.settled };
 }
 
 /**

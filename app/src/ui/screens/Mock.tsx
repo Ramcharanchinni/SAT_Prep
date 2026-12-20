@@ -55,6 +55,7 @@ export function Mock({ section }: { section: 'rw' | 'math' }) {
 
   if (phase === 'm2') {
     return <QuestionPlayer key="m2" title={`${name} · Module 2 (${route})`} questions={m2} mode="test" timeLimitSec={PER_Q_SECONDS[section] * m2.length}
+      exitNote="This test will not be scored if you leave now. Your Module 1 answers are already saved in your progress, and any you missed will come back in review."
       onExit={() => go({ name: 'tests' })}
       onFinish={(res) => {
         const c1 = m1Res.filter((r) => r.correct).length;
@@ -68,7 +69,7 @@ export function Mock({ section }: { section: 'rw' | 'math' }) {
 
   return (
     <Results title={`${name} mini-test results`} results={all} onDone={() => go({ name: 'tests' })}
-      headline={<div><h2>Practice score: {scaled}{scaled >= sectionCeiling(section, QUESTIONS) ? '+' : ''}</h2>
+      headline={<div><h2>Practice score: {scaled}{scaled >= sectionCeiling(section, QUESTIONS) && scaled < 800 ? '+' : ''}</h2>
         <p>You were routed to the <b>{route}</b> Module 2. {route === 'harder' ? 'Well done. On the real test, the harder second module is the only route to the top scores.' : 'To reach the harder module, aim for 60%+ on Module 1. Focus on the skills you missed below.'}</p>
         <p className="muted small">This is a short practice score, not a prediction. This course's questions can measure up to about {sectionCeiling(section, QUESTIONS)} in this section. A full-length official practice test, free in the College Board's Bluebook app, gives the most accurate picture.</p></div>} />
   );

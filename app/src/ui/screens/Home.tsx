@@ -1,4 +1,4 @@
-import { DOMAINS, hasQuestion, QUESTIONS, SKILLS, STAGES } from '../../content';
+import { DOMAINS, QUESTIONS, reviewableAt, SKILLS, STAGES } from '../../content';
 import { isLateNight, overDailyGoal } from '../../core/guardrails';
 import { isMastered, mastery } from '../../core/mastery';
 import { dailyQuests, weekStrip } from '../../core/quests';
@@ -20,8 +20,9 @@ export function Home() {
   const { state, go, update } = useApp();
   const p = state.profile!;
   const now = new Date();
-  // Counts and the plan only include questions in the bank right now, so they always match what a session can show.
-  const plan = todayPlan(state, SKILLS, DOMAINS, now, hasQuestion);
+  // Counts and the plan only include questions a review session can show now: in the bank, and from a stage that is open.
+  const reviewable = reviewableAt(state.unlockedStage);
+  const plan = todayPlan(state, SKILLS, DOMAINS, now, reviewable);
   const pace = gradePace(p.grade, state.unlockedStage);
   const startToday = () => {
     if (plan.kind === 'review') go({ name: 'session', kind: 'review' });
@@ -31,7 +32,7 @@ export function Home() {
   const est = estimateTotal(state, QUESTIONS);
   const ready = estimateReady(state);
   const recs = recommend(state, SKILLS, DOMAINS);
-  const due = dueReviews(state.review, now, hasQuestion).length;
+  const due = dueReviews(state.review, now, reviewable).length;
   const today = state.studyLog[todayKey()] ?? 0;
   const streak = streakDays(state.studyLog);
   const stage = STAGES[state.unlockedStage - 1];
@@ -112,6 +113,8 @@ export function Home() {
               <div className="row gap wrap dial-pills"><Pill tone="rw">R&W {est.rw.score}{est.rw.atCeiling ? '+' : ''}</Pill><Pill tone="math">Math {est.math.score}{est.math.atCeiling ? '+' : ''}</Pill></div>
               {est.limit === 'untested'
                 ? <div className="small muted">Your score is held here until you answer harder questions right the first time you meet them. Look for Level 4 and 5 in practice, or reach the harder module of a mini-test.</div>
+                : est.settled
+                  ? <div className="small muted">You have met nearly every question in {est.rw.settled && est.math.settled ? 'this course' : est.math.settled ? 'Math' : 'Reading and Writing'}. Only first tries count, so this number will hardly move until new questions arrive. A full-length official practice test shows where you are now.</div>
                 : est.limit === 'course'
                   ? <div className="small muted">You have reached the top of what this course can measure. Take a full-length official practice test to see your real level.</div>
                   : <div className="small muted">{gap > 0 ? `${gap} points to your ${p.targetScore} goal` : 'At or above your goal!'} · confidence: {est.confidence}</div>}

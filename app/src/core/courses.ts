@@ -1,6 +1,7 @@
 // Subject courses: the same skills as the stage map, grouped by SAT domain so a student
 // can work on one subject at a time. Also ranks which subjects are most critical for them.
 import type { AppState, Domain, Question, Skill } from './types';
+import { lastAnswered, practiceOrder } from './adaptive';
 import { isMastered, mastery, targetDifficulty } from './mastery';
 
 export type ModuleStatus = 'locked' | 'new' | 'learning' | 'practising' | 'mastered';
@@ -84,12 +85,8 @@ export function buildCoursePractice(domainId: string, state: AppState, skills: S
   const open = skills.filter((s) => s.domainId === domainId && s.stage <= state.unlockedStage)
     .sort((a, b) => mastery(state.skills[a.id], a.topLevel) - mastery(state.skills[b.id], b.topLevel));
   if (!open.length) return [];
-  const recent = new Set(state.attempts.slice(-60).map((a) => a.questionId));
-  const pools = open.map((s) => {
-    const target = targetDifficulty(state.skills[s.id]);
-    return questions.filter((q) => q.skillId === s.id).sort((a, b) =>
-      Number(recent.has(a.id)) - Number(recent.has(b.id)) || Math.abs(a.difficulty - target) - Math.abs(b.difficulty - target) || a.difficulty - b.difficulty);
-  });
+  const when = lastAnswered(state, 60);
+  const pools = open.map((s) => practiceOrder(questions.filter((q) => q.skillId === s.id), targetDifficulty(state.skills[s.id]), when));
   const picked: Question[] = [];
   for (let round = 0; picked.length < size && pools.some((p) => p.length > round); round++) {
     for (const pool of pools) {

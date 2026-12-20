@@ -37,7 +37,7 @@ export const SKILLS: Skill[] = [
       overview: 'A linear equation has a variable raised only to the first power. Solving it means isolating the variable by doing the same operation to both sides. This is the single most reused skill on the SAT Math section.',
       keyIdeas: [
         'Whatever you do to one side, do to the other. That keeps the equation balanced.',
-        'Undo operations in reverse order: first add or subtract, then multiply or divide.',
+        'Undo operations in the reverse of the order they were done to x. In 2x + 3 = 11, x was multiplied by 2 and then 3 was added, so subtract 3 first and then divide by 2. In (x + 3)/2 = 5, 3 was added and then the result was divided by 2, so multiply by 2 first and then subtract 3.',
         'Distribute first if there are parentheses: 3(x − 2) = 3x − 6.',
         'If the variables cancel and you get a true statement (like 4 = 4), the equation has infinitely many solutions. If you get a false one (like 4 = 7), it has no solution.',
       ],
@@ -53,7 +53,7 @@ export const SKILLS: Skill[] = [
         answer: 'x = 10',
       },
       traps: ['Forgetting to distribute the negative: −(x − 4) = −x + 4, not −x − 4.', 'Solving for x when the question asks for 2x + 1. Always reread what the question asks for.'],
-      eliteTip: 'Hard questions ask "for what value of k does the equation have no solution?" Make the x-coefficients equal and the constants different.',
+      eliteTip: 'Hard questions ask "for what value of k does the equation have no solution?" Simplify both sides, then choose k so that the x-terms on the two sides match while the constants do not.',
     },
   },
   {
@@ -82,9 +82,9 @@ export const SKILLS: Skill[] = [
     lesson: {
       overview: 'Angle relationships and triangle facts unlock most SAT geometry figures. Learn the rules below and look for them in every diagram.',
       keyIdeas: [
-        'Angles on a straight line sum to 180°. Vertical angles are equal.',
-        'Parallel lines cut by a transversal: alternate interior angles are equal, and same-side interior angles sum to 180°.',
-        'The interior angles of a triangle sum to 180°. An exterior angle equals the sum of the two remote interior angles.',
+        'Angles on a straight line sum to 180°. Vertical angles (the opposite angles where two lines cross) are equal.',
+        'When a third line (a transversal) crosses two parallel lines: alternate interior angles are equal, and same-side interior angles sum to 180°.',
+        'The interior angles of a triangle sum to 180°. An exterior angle equals the sum of the two interior angles that do not touch it.',
         'Isosceles triangle: equal sides are opposite equal angles.',
         'Similar triangles have equal angles and proportional sides.',
       ],
@@ -95,7 +95,7 @@ export const SKILLS: Skill[] = [
         answer: '70°',
       },
       traps: ['Missing the note "Figure not drawn to scale". On the digital SAT, figures are drawn to scale unless that note appears. Either way, base your answer on the given facts, not on how the figure looks.', 'Mixing up corresponding sides in similar triangles.'],
-      eliteTip: 'When two triangles share an angle (or have one pair of equal angles) and have a second pair of equal angles, they are similar (AA). Use that to set up proportions quickly.',
+      eliteTip: 'When two triangles share an angle (or have one pair of equal angles) and have a second pair of equal angles, they are similar (the angle-angle rule, AA). Use that to set up proportions quickly.',
     },
   },
   {
@@ -105,7 +105,7 @@ export const SKILLS: Skill[] = [
       keyIdeas: [
         'Context clues include contrast words (but, however, although), cause words (because, so) and restatements (that is, in other words).',
         'Predict your own word for the blank BEFORE you look at the choices.',
-        'Positive or negative tone eliminates about half the choices.', 'For "most nearly mean" questions, a familiar word often has a less common sense ("arrest" meaning to stop, "plastic" meaning easily shaped). Put each choice into the sentence and keep the one that preserves its meaning.',
+        'Decide whether the blank needs a positive, a negative or a neutral word. That often eliminates one or two choices.', 'For "most nearly mean" questions, a familiar word often has a less common sense ("arrest" meaning to stop, "plastic" meaning easily shaped). Put each choice into the sentence in place of the word and keep the one that leaves the sentence\'s meaning unchanged.',
       ],
       strategy: ['Cover the choices and read the full text.', 'Put your own simple word in the blank.', 'Pick the choice closest to your word, then reread the sentence with it in place.'],
       workedExample: {
@@ -130,9 +130,9 @@ export const SKILLS: Skill[] = [
       workedExample: {
         problem: 'A passage describes how urban bees, once thought rare, are thriving in rooftop gardens because cities have diverse flowers and fewer pesticides. Which choice best states the main idea?',
         steps: ['10-word summary: "City bees thrive due to flower diversity and fewer pesticides."', 'Eliminate "Pesticides harm bees" (too narrow) and "Cities are good for nature" (too broad).'],
-        answer: 'Urban environments can support healthy bee populations for specific reasons.',
+        answer: 'Urban bees, once thought to be rare, are thriving because cities offer varied flowers and fewer pesticides.',
       },
-      traps: ['Extreme words like "always", "never" and "proves" are usually wrong.', 'Picking a choice that is true in real life but not stated in the passage.'],
+      traps: ['Extreme words like "always", "never" and "proves" are usually wrong.', 'Picking a choice that is true in real life but not supported by the passage.'],
       eliteTip: 'The best answer often reflects the passage\'s TURN, such as "Although X was believed, research shows Y."',
     },
   },
@@ -147,14 +147,14 @@ export const SKILLS: Skill[] = [
         'A colon comes after a complete IC and introduces an explanation or a list.',
         'Words like "however" and "therefore" are not FANBOYS. When one of them begins a second independent clause, it needs a semicolon or a period before it and a comma after it ("IC; however, IC"). When it merely interrupts a single clause, it is set off by commas ("The results, however, were mixed"). When it ends the first clause, the semicolon comes after it ("IC, however; IC"). Decide which clause it belongs to by meaning.', 'In a list whose items already contain commas, semicolons separate the items: "Lima, Peru; Quito, Ecuador; and Bogotá, Colombia." This is the one case where the words between semicolons are not full clauses.',
       ],
-      strategy: ['Find the punctuation point and ask: "Is the part before it an IC? Is the part after it an IC?"', 'Choose the punctuation that matches the pattern.', 'If two choices do the same job (a period and a semicolon), the question tests something else, so check the rest of the answer.'],
+      strategy: ['Find the punctuation point and ask: "Is the part before it an IC? Is the part after it an IC?"', 'Choose the punctuation that matches the pattern.', 'If a period and a semicolon appear as choices with the same words around them, they do the same job, so neither can be the answer, usually because one side is not a full clause. Choose between the other two choices.'],
       workedExample: {
         problem: 'The museum reopened in May ___ attendance doubled within a month. (A) , (B) ; (C) , while, (D) no punctuation',
         steps: ['"The museum reopened in May" is an IC.', '"attendance doubled within a month" is an IC.', 'IC + IC needs a period, a semicolon, or comma + FANBOYS (a colon or dash also works when the second clause explains the first). Of the choices here, only the semicolon works.'],
         answer: '(B) ;',
       },
-      traps: ['Comma splices that look natural when you read them aloud.', 'Using a semicolon before a dependent clause.'],
-      eliteTip: 'Dashes act like commas (in pairs) or like colons (one dash). Be consistent: a nonessential phrase in the middle of a sentence that opens with a dash must also close with a dash, not a comma.',
+      traps: ['Comma splices that look natural when you read them aloud.', 'Using a semicolon before a dependent clause (a group of words that cannot stand alone, such as "because attendance doubled").'],
+      eliteTip: 'Dashes act like commas (in pairs) or like colons (one dash). Be consistent: if a nonessential phrase in the middle of a sentence opens with a dash, it must also close with a dash, not a comma.',
     },
   },
 
@@ -167,7 +167,7 @@ export const SKILLS: Skill[] = [
         'Slope-intercept form: y = mx + b, where m = slope (rate) and b = y-intercept (starting value).',
         'Slope = (y₂ − y₁)/(x₂ − x₁).',
         'Parallel lines have equal slopes. Perpendicular slopes are negative reciprocals (2 and −1/2).',
-        'In context, the slope is the "per unit" amount and the intercept is the value when x = 0.', 'Standard form: Ax + By = C. The slope is −A/B, the x-intercept is C/A and the y-intercept is C/B. In a word problem, A and B are the amounts per item and C is the total.',
+        'In context, the slope is the "per unit" amount and the intercept is the value when x = 0.', 'Standard form: Ax + By = C. When A and B are not 0, the slope is −A/B, the x-intercept is C/A and the y-intercept is C/B. In a word problem, A and B are the amounts per item and C is the total.',
       ],
       strategy: ['Pick two clean points to compute the slope.', 'Use one point to solve for b.', 'When interpreting, say it in a sentence: "Each additional ___ increases ___ by m."'],
       workedExample: {
@@ -175,7 +175,7 @@ export const SKILLS: Skill[] = [
         steps: ['Slope = (385 − 190)/(5 − 2) = 195/3 = 65 dollars per hour.', '190 = 65(2) + b → b = 60.', 'C(h) = 65h + 60.'],
         answer: 'C(h) = 65h + 60',
       },
-      traps: ['Reversing the slope: it is rise over run, (Δy)/(Δx).', 'Reading the y-intercept from a graph whose axis does not start at 0.'],
+      traps: ['Reversing the slope: it is rise over run, the change in y divided by the change in x.', 'Reading the y-intercept from a graph whose axis does not start at 0.'],
       eliteTip: 'For f(x) = mx + b, f(a + 1) − f(a) = m, always. Use this to answer "how much does it increase" questions instantly.',
     },
   },
@@ -184,10 +184,10 @@ export const SKILLS: Skill[] = [
     lesson: {
       overview: 'Advanced Math starts with rewriting expressions: expanding, factoring and applying exponent rules without making mistakes.',
       keyIdeas: [
-        'Exponent rules (a ≠ 0): aᵐ·aⁿ = aᵐ⁺ⁿ, aᵐ/aⁿ = aᵐ⁻ⁿ, (aᵐ)ⁿ = aᵐⁿ, a⁰ = 1, a⁻ⁿ = 1/aⁿ, a^(1/n) = ⁿ√a (for even n, a must be ≥ 0).',
-        'FOIL: (a + b)(c + d) = ac + ad + bc + bd.',
+        'Exponent rules (a, b ≠ 0): aᵐ·aⁿ = aᵐ⁺ⁿ, aᵐ/aⁿ = aᵐ⁻ⁿ, (aᵐ)ⁿ = aᵐⁿ, (ab)ⁿ = aⁿbⁿ, a⁰ = 1, a⁻ⁿ = 1/aⁿ, a^(1/n) = ⁿ√a (for even n, a must be ≥ 0). With fraction exponents, these rules are only guaranteed when a > 0.',
+        'FOIL (First, Outer, Inner, Last): (a + b)(c + d) = ac + ad + bc + bd.',
         'Special products: (a + b)² = a² + 2ab + b², and a² − b² = (a − b)(a + b).',
-        'Factor out the GCF first.', 'Rational expressions work like fractions. To add or subtract, rewrite both over a common denominator. To simplify, factor the top and the bottom and cancel common FACTORS, never terms.',
+        'Factor out the greatest common factor (GCF) first: 6x² + 9x = 3x(2x + 3).', 'Rational expressions work like fractions. To add or subtract, rewrite both over a common denominator. To simplify, factor the top and the bottom and cancel common FACTORS, never terms.',
       ],
       strategy: ['Expand everything, then combine like terms.', 'To check equivalence, plug the same number into both expressions. Use 3, not 0, 1 or 2, which can make different expressions agree by coincidence. A mismatch rules a choice out; if two choices still match, try a second number.', 'For "which is equivalent" questions with exponents, convert everything to the same base.'],
       workedExample: {
@@ -196,7 +196,7 @@ export const SKILLS: Skill[] = [
         answer: '4x⁵',
       },
       traps: ['(a + b)² ≠ a² + b².', '(2x)³ = 8x³, not 2x³.'],
-      eliteTip: 'Matching coefficients: if ax² + bx + c ≡ 3x² − 5x + 2 for all x, then a = 3, b = −5 and c = 2.',
+      eliteTip: 'Matching coefficients: if ax² + bx + c = 3x² − 5x + 2 is true for every value of x, then a = 3, b = −5 and c = 2.',
     },
   },
   {
@@ -207,7 +207,7 @@ export const SKILLS: Skill[] = [
         'Mean = sum ÷ count. So sum = mean × count, which is the key trick for "missing value" questions.',
         'Median = the middle value of the sorted list (the average of the two middle values if the count is even).',
         'Outliers pull the mean toward them. The median barely moves.',
-        'Standard deviation measures spread around the mean: data clustered near the mean has a smaller SD.', 'From a frequency table, the mean is the sum of (value × how many times it occurs) divided by the total count. For the median, count along the table to the middle position.', 'A box plot shows five numbers: minimum, first quartile, median, third quartile and maximum. The range is maximum − minimum, and the middle half of the data lies between the quartiles. A box plot does not show the mean.',
+        'Standard deviation measures spread around the mean: data clustered near the mean has a smaller SD.', 'From a frequency table, the mean is the sum of (value × how many times it occurs) divided by the total count. For the median, work out which position is the middle (with 25 values, the 13th; with 24 values, halfway between the 12th and 13th), then add up the frequencies row by row until you reach that position. The median is the value in that row, not simply the middle row of the table.', 'A box plot shows five numbers: minimum, first quartile, median, third quartile and maximum. The range is maximum − minimum, and the middle half of the data lies between the quartiles. A box plot does not show the mean.',
       ],
       strategy: ['Always sort the data before finding the median.', 'Use sum = mean × n for added or removed values.', 'For SD comparisons, ask: "Which set is more spread out from its center?"'],
       workedExample: {
@@ -263,9 +263,9 @@ export const SKILLS: Skill[] = [
       overview: 'Form, Structure & Sense questions test whether verbs and pronouns agree with what they refer to, and whether verb tense fits the timeline.',
       keyIdeas: [
         'Subject–verb agreement: find the TRUE subject. Ignore prepositional phrases ("The box of apples IS…").',
-        'Pronouns must match their antecedent in number: "the company … its", not "their".',
+        'Pronouns must match their antecedent (the noun they stand for) in number: "the company … its", not "their".',
         'Keep tense consistent with time clues ("in 1990", "currently", "by next year").',
-        'Possessive: its (belongs to it) vs. it\'s (it is). Plural possessive: the students\' books.', 'Every sentence needs a main verb with a tense. An -ing form ("running") or a "to" form ("to run") cannot be the main verb by itself: "The river, running through the valley." is not a sentence.', 'Plural or possessive? No apostrophe for a simple plural (the scientists agree). Apostrophe + s for one owner (the scientist\'s notes), and s + apostrophe for several owners (the scientists\' notes).',
+        'Possessive: its (belongs to it) vs. it\'s (it is). Plural possessive: the students\' books.', 'Every sentence needs a main verb with a tense. An -ing form ("running") or a "to" form ("to run") cannot be the main verb by itself: "The river, running through the valley." is not a sentence.', 'Plural or possessive? No apostrophe for a simple plural (the scientists agree). Apostrophe + s for one owner (the scientist\'s notes). For several owners, write the plural first and then add the apostrophe: just an apostrophe if the plural ends in s (the scientists\' notes), apostrophe + s if it does not (the children\'s notes, the people\'s choice).',
       ],
       strategy: ['Cross out phrases between the subject and the verb.', 'Find the noun the pronoun replaces.', 'Look for time words in the sentence and in nearby sentences.'],
       workedExample: {
@@ -274,7 +274,7 @@ export const SKILLS: Skill[] = [
         answer: '(B) is',
       },
       traps: ['Agreeing with the noun closest to the verb instead of the real subject.', 'Treating collective nouns (team, group, committee) as plural.'],
-      eliteTip: 'In "Neither A nor B", the verb agrees with B, the noun closer to it.',
+      eliteTip: 'One exception to "ignore the nearer noun": when the subject is joined by "or" or "nor" ("Neither A nor B", "Either A or B"), the verb agrees with B, the part closer to it. "Neither the coach nor the players ARE ready"; "Neither the players nor the coach IS ready."',
     },
   },
   {
@@ -294,7 +294,7 @@ export const SKILLS: Skill[] = [
         answer: '(C) Moreover',
       },
       traps: ['Picking "However" just because the second sentence starts a new idea.', 'Picking "Consequently" when there is no cause-and-effect relationship.'],
-      eliteTip: 'When two choices mean exactly the same thing (e.g., "Therefore" and "Thus"), neither can be the single correct answer, so eliminate both. Contrast words are not all alike, though: "however" marks a general contrast, "nevertheless" and "still" mean "in spite of that", "in contrast" compares two different things, and "instead" replaces one thing with another.',
+      eliteTip: 'When two choices mean exactly the same thing (e.g., "For example" and "For instance"), neither can be the single correct answer, so eliminate both. Contrast words are not all alike, though: "however" marks a general contrast, "nevertheless" and "still" mean "in spite of that", "in contrast" compares two different things, and "instead" replaces one thing with another.',
     },
   },
 
@@ -315,7 +315,7 @@ export const SKILLS: Skill[] = [
         answer: '(3, 2)',
       },
       traps: ['Arithmetic sign errors in elimination: subtract every term.', 'Stopping after finding one variable.'],
-      eliteTip: 'For "no solution" with ax + 3y = 7 and 4x + 6y = 5: scale the first equation so its y-coefficient matches the second, then make the x-coefficients equal. 2a = 4 → a = 2.',
+      eliteTip: 'For "no solution" with ax + 3y = 7 and 4x + 6y = 5: scale the first equation so its y-coefficient matches the second (2ax + 6y = 14), then make the x-coefficients equal: 2a = 4 → a = 2. Check the constants: 14 ≠ 5, so the lines are parallel and there is no solution. If the constants had matched too, there would be infinitely many solutions.',
     },
   },
   {
@@ -348,7 +348,7 @@ export const SKILLS: Skill[] = [
         'Sum of roots = −b/a. Product of roots = c/a.',
         'The x-coordinate of the vertex is −b/(2a).', 'A line and a parabola: set the two expressions for y equal and move everything to one side. The discriminant of that quadratic tells you how many points they share: two, one (the line just touches the parabola) or none.',
       ],
-      strategy: ['Try factoring first: find two numbers that multiply to ac and add to b.', 'If factoring fails, use the formula.', 'Choose the form that shows what the question asks for (vertex, zeros, or y-intercept).', 'On the test, graphing a quadratic in the built-in calculator shows its vertex and zeros at once. Questions with an unknown constant are written so that you still have to reason about the discriminant or the vertex.'],
+      strategy: ['Try factoring first. When a = 1, find two numbers that multiply to c and add to b; they go straight into the brackets: x² − 5x − 14 = (x − 7)(x + 2). When a is not 1, find two numbers that multiply to ac and add to b, use them to split the middle term, and factor in pairs: 2x² + 7x + 3 = 2x² + 6x + x + 3 = 2x(x + 3) + 1(x + 3) = (2x + 1)(x + 3).', 'If factoring fails, use the formula.', 'Choose the form that shows what the question asks for (vertex, zeros, or y-intercept).', 'On the test, graphing a quadratic in the built-in calculator shows its vertex and zeros (as decimals). When a question has an unknown constant, or wants an exact answer such as 3 + √5, be ready to reason with the discriminant or the vertex instead.'],
       workedExample: {
         problem: 'Solve x² − 5x − 14 = 0.',
         steps: ['Two numbers that multiply to −14 and add to −5: −7 and 2.', '(x − 7)(x + 2) = 0.', 'x = 7 or x = −2.'],
@@ -399,7 +399,7 @@ export const SKILLS: Skill[] = [
   {
     id: 'rw-inferences', domainId: 'info', name: 'Inferences', stage: 3, prerequisites: ['rw-central'],
     lesson: {
-      overview: 'You complete the passage with the most logical conclusion. Inference here means what MUST follow from the text, not what might be true.',
+      overview: 'You complete the passage with the most logical conclusion. Inference here means the conclusion the text gives enough evidence for, not one that merely could be true. The right answer is often worded cautiously ("may", "suggests") because it claims no more than the text supports.',
       keyIdeas: [
         'The answer is the conclusion the text\'s logic forces.',
         'Track the argument: premise → premise → ______.',
@@ -440,10 +440,10 @@ export const SKILLS: Skill[] = [
   {
     id: 'm-right-tri', domainId: 'geometry', name: 'Right Triangles & Trigonometry', stage: 4, prerequisites: ['m-geo-basics'],
     lesson: {
-      overview: 'Right-triangle questions use the Pythagorean theorem, special triangles and SOH-CAH-TOA.',
+      overview: 'Right-triangle questions use the Pythagorean theorem, special triangles and the three trig ratios (remembered as SOH-CAH-TOA).',
       keyIdeas: [
-        'a² + b² = c². Common triples: 3-4-5, 5-12-13, 8-15-17 (and their multiples).',
-        '45-45-90 sides: x, x, x√2. 30-60-90 sides: x, x√3, 2x.',
+        'a² + b² = c², where a and b are the legs and c is the hypotenuse (the longest side, opposite the right angle). Common triples: 3-4-5, 5-12-13, 8-15-17 (and their multiples).',
+        '45-45-90 sides: x, x, x√2. 30-60-90 sides: x opposite 30°, x√3 opposite 60°, 2x opposite 90°.',
         'sin = opposite/hypotenuse, cos = adjacent/hypotenuse, tan = opposite/adjacent.',
         'Complementary angles: sin(x°) = cos(90° − x°).',
       ],
@@ -469,7 +469,7 @@ export const SKILLS: Skill[] = [
       ],
       strategy: ['Read the axes and units first.', 'For predictions, plug the value into the line equation.', 'For conclusions, check how participants were chosen and how they were assigned.'],
       workedExample: {
-        problem: 'A random sample of 500 voters in a city shows 54% support a measure (margin of error 3 percentage points). What is a reasonable conclusion?',
+        problem: 'A random sample of 1,000 voters in a city shows 54% support a measure (margin of error 3 percentage points). What is a reasonable conclusion?',
         steps: ['The interval is 51% to 57%.'],
         answer: 'It is plausible that the true support among all city voters is between 51% and 57%.',
       },
@@ -524,7 +524,7 @@ export const SKILLS: Skill[] = [
       keyIdeas: [
         'f(x) + k shifts the graph up by k. f(x − h) shifts it RIGHT by h. −f(x) reflects it over the x-axis.',
         'If p(a) = 0, then (x − a) is a factor of p(x) (Factor Theorem). The remainder of p(x) ÷ (x − a) is p(a).',
-        'Radical and rational equations can produce extraneous solutions, so always check.',
+        'Radical and rational equations can produce extraneous solutions: values that come out of the algebra but do not make the original equation true. Always check.',
         'Composition: f(g(x)) means apply g first.', 'Absolute value: |x − a| = b (with b > 0) means x − a = b or x − a = −b, so there are two solutions. |x − a| = 0 has one solution, and |x − a| can never equal a negative number. The graph of y = |x − h| + k is a V with its corner at (h, k).', 'To solve an equation with a square root, isolate the root and square both sides. To solve one with x in a denominator, multiply through by the denominators. Then test every answer in the ORIGINAL equation: a value that makes a denominator zero, or makes a square root equal a negative number, is not a solution.',
       ],
       strategy: ['Translate the transformation into a shift of the key points.', 'For polynomial zeros, use factored forms.', 'Substitute your answers back to catch extraneous solutions.'],
@@ -534,7 +534,7 @@ export const SKILLS: Skill[] = [
         answer: 'x = −1, 2, 3',
       },
       traps: ['Shifting the wrong way: f(x + 3) moves the graph LEFT.', 'Keeping an extraneous root from squaring both sides.'],
-      eliteTip: 'For a graph shown, the number of x-intercepts equals the number of DISTINCT real zeros. A "bounce" off the axis means a repeated root (even multiplicity).',
+      eliteTip: 'For a graph shown, the number of x-intercepts equals the number of DISTINCT real zeros. A "bounce" off the axis means a repeated root: its factor appears an even number of times, as in (x − 2)².',
     },
   },
   {
@@ -544,7 +544,7 @@ export const SKILLS: Skill[] = [
       keyIdeas: [
         'Equation: (x − h)² + (y − k)² = r², with center (h, k) and radius r.',
         'Complete the square to turn x² + y² + Dx + Ey + F = 0 into standard form.',
-        'Arc length = (θ/360)·2πr. Sector area = (θ/360)·πr².',
+        'With θ in degrees: arc length = (θ/360)·2πr and sector area = (θ/360)·πr².',
         'Radians: 180° = π radians. Arc length = rθ when θ is in radians.',
         'A tangent line is perpendicular to the radius at the point of tangency.',
       ],
@@ -575,7 +575,7 @@ export const SKILLS: Skill[] = [
         answer: '(B)',
       },
       traps: ['Mixing a comma with a dash around the same phrase.', 'Adding commas around essential names.'],
-      eliteTip: 'A title before a name ("biologist Rachel Carson") takes NO comma. An appositive after a name ("Rachel Carson, a biologist,") takes two. The exception: when "the" or a possessive already points to one particular person ("the book\'s author, Rachel Carson, …"), the name is extra information and takes two commas.',
+      eliteTip: 'A title or job description before a name takes NO comma ("biologist Rachel Carson", "the biologist Rachel Carson"): the name is needed to say which biologist. A description placed after a name ("Rachel Carson, a biologist, wrote…") takes a comma on each side. The exception comes when the words before the name can only mean one person ("the book\'s author, Rachel Carson, …"; "her oldest sister, Maria, …"): the name is then extra information and is set off by commas. Test it by deleting the name: if the reader still knows exactly who is meant, use commas; if not, use none.',
     },
   },
 ];

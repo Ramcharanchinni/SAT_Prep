@@ -1,4 +1,5 @@
-import { DOMAINS, SKILLS } from '../../content';
+import { DOMAINS, SKILLS, VOCAB_WORDS } from '../../content';
+import { knownCount } from '../../core/vocab';
 import { buildCourses, criticalCourses, criticalReason, type Course } from '../../core/courses';
 import { useApp } from '../store';
 import { Bar, Card, Pill } from '../components/Bits';
@@ -79,6 +80,15 @@ export function Courses() {
           <div className="course-grid">
             {courses.filter((c) => c.domain.section === sec).sort((a, b) => b.domain.examWeight - a.domain.examWeight).map((c) => card(c))}
           </div>
+          {sec === 'rw' && (
+            <div className="row between wrap gap vocab-entry">
+              <div className="stack">
+                <h3 className="course-name"><Icon name="book" /> Vocabulary</h3>
+                <p className="small muted">{VOCAB_WORDS.length} words that SAT passages and answer choices lean on, as study cards and fill-the-blank quizzes. {knownCount(state, VOCAB_WORDS)} known so far.</p>
+              </div>
+              <button className="primary" onClick={() => go({ name: 'vocab' })}>Open vocabulary</button>
+            </div>
+          )}
         </Card>
       ))}
 

@@ -5,7 +5,7 @@ import type { SyncIdentity } from '../core/sync';
 import type { AppState } from '../core/types';
 import { clearIdentity, errorText, loadIdentity, request, saveIdentity } from './sync';
 
-const ACCOUNT_KEY = 'sat-ascend:account';
+export const ACCOUNT_KEY = 'sat-ascend:account';
 const SERVER_KEY = 'sat-ascend:server';
 
 export interface ServerInfo {

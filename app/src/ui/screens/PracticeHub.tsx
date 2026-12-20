@@ -1,4 +1,4 @@
-import { DOMAINS, hasQuestion, SKILLS } from '../../content';
+import { DOMAINS, reviewableAt, SKILLS } from '../../content';
 import { mastery } from '../../core/mastery';
 import { dueReviews } from '../../core/review';
 import { useApp } from '../store';
@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon';
 
 export function PracticeHub() {
   const { state, go } = useApp();
-  const due = dueReviews(state.review, new Date(), hasQuestion).length;
+  const due = dueReviews(state.review, new Date(), reviewableAt(state.unlockedStage)).length;
   return (
     <div className="page">
       <header className="page-head"><div><div className="eyebrow">On the trail</div><h1>Practice</h1><p className="muted">Pick any unlocked skill. Questions adapt to your level, aiming slightly above your current ability.</p></div></header>
@@ -15,6 +15,12 @@ export function PracticeHub() {
         <div className="row between wrap gap">
           <div className="stack"><h2><Icon name="loop" /> Spaced review</h2><p className="muted small">Missed questions come back after 1, 3, 7 and 14 days, until you get them right.</p></div>
           <button className="primary" disabled={!due} onClick={() => go({ name: 'session', kind: 'review' })}>{due ? `Review ${due} due` : 'Nothing due'}</button>
+        </div>
+      </Card>
+      <Card>
+        <div className="row between wrap gap">
+          <div className="stack"><h2><Icon name="book" /> Vocabulary</h2><p className="muted small">Study cards and fill-the-blank quizzes for the words Reading and Writing passages lean on.</p></div>
+          <button className="secondary" onClick={() => go({ name: 'vocab' })}>Open vocabulary</button>
         </div>
       </Card>
       {(['math', 'rw'] as const).map((sec) => (

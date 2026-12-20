@@ -295,6 +295,49 @@ Rules the tests enforce for a skill:
 
 A new skill needs a new release of the app. Publish pack questions for it only after that release is out: a device still running the older app does not know the skill and will leave those questions out.
 
+### Field labs
+
+Twelve lessons have a *field lab*: a step where the student does something and sees what happens. The words a lab teaches are content, and are checked like a lesson.
+
+| Lab | Skills | Where its content is |
+| --- | --- | --- |
+| Line, Crossing, Parabola, Growth, Balance, Triangle, Circle | `m-lin-func`, `m-systems`, `m-quadratics`, `m-exponential`, `m-stats`, `m-right-tri`, `m-circles` | [core/labs.ts](../app/src/core/labs.ts): each lab's blurb, sliders, tasks and takeaway |
+| Join the clauses, Sort the signposts, Find the subject | `rw-boundaries`, `rw-transitions`, `rw-form` | [content/labs.ts](../app/src/content/labs.ts) |
+| Main idea or detail?, Must be true or a step too far? | `rw-central`, `rw-inferences` | [content/labs.ts](../app/src/content/labs.ts) |
+
+Rules for lab content:
+
+- **A maths task says exactly what its test checks.** Each task is a sentence and a function. If the sentence could be satisfied in a way the function rejects, a student who did the right thing gets no tick. Give exact targets the sliders can land on.
+- **Every verdict has a reason.** In *Join the clauses*, each of the six marks is either right or wrong for a pair, with a sentence saying why. State a rule with its limits: "between clauses, a semicolon needs a complete sentence on each side", not "a semicolon always needs…".
+- **One defensible label per statement.** In the statement labs, a second label must not be arguable, and every label must be used at least once in each text, so no text can be cleared by pressing one button throughout.
+- **Real-world facts must be true**; invented passages should be plainly everyday or plainly fiction.
+
+`npm test` checks that every maths task can be reached with its own sliders and is not already done when the lab opens, and that the word labs' content is complete. It cannot check that a verdict is right: have someone else read new lab content before it ships.
+
+### Vocabulary
+
+The vocabulary section is [content/vocab.ts](../app/src/content/vocab.ts): sets of ten words, each with a part of speech, a plain meaning, and one sentence with a blank.
+
+- **The sentence must give the meaning away.** Write it so that a student who has never seen the word could still choose it from the context, as in a Words in Context question.
+- **The word fits exactly as written.** No ending is added, so use the base form of a verb ("began to ___", "could ___").
+- **No "a" or "an" straight before the blank.** It would rule choices in or out by their first letter.
+- **One defensible answer.** The wrong choices are other words of the same part of speech, drawn at random. If another word in the file could also fill a blank, list the two together in `VOCAB_NEAR` and they will never be offered against each other.
+
+`npm test` checks the shape of every entry and that every word can get four valid choices. It cannot judge meaning: have someone else read new words, and check each new sentence against every other word of the same part of speech.
+
+### Tables in a passage
+
+Write a table as lines of cells separated by ` | `, with the heading row first and, if you like, a title on the line above:
+
+```
+Results of a vision screening at a clinic
+Age group | Needs glasses | Total
+Under 20 | 6 | 60
+20 to 39 | 30 | 180
+```
+
+The app draws this as a real table with the title as its caption. Two or more such lines in a row make a table; a single line containing ` | ` is left as text.
+
 ## 8. Checklist before you commit
 
 - [ ] Every new id is unique and follows the conventions.
