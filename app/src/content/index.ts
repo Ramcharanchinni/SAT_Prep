@@ -6,6 +6,7 @@ import { RW_QUESTIONS } from './questions-rw';
 import { RW_QUESTIONS_2 } from './questions-rw-2';
 
 export * from './curriculum';
+export * from './vocab';
 
 /**
  * The question bank. It starts with the questions built into the app and grows when

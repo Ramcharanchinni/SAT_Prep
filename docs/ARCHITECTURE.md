@@ -179,6 +179,7 @@ There is no router library. A `Route` is a small tagged object, and [App.tsx](..
 | `subject` | [Subject](../app/src/ui/screens/Subject.tsx): one subject's modules | `#/courses/<domainId>` |
 | `course` | [Course](../app/src/ui/screens/Course.tsx): the route, with each stage as a camp, each skill as a waypoint and each checkpoint as a gate | `#/course` |
 | `lesson` | [Lesson](../app/src/ui/screens/Lesson.tsx): the lesson for one skill, in seven steps, or eight when the skill has a field lab | `#/lesson/<skillId>` |
+| `vocab` | [Vocab](../app/src/ui/screens/Vocab.tsx): vocabulary sets for Reading and Writing, as study cards and fill-the-blank quizzes. Words are in [content/vocab.ts](../app/src/content/vocab.ts), the rules in [core/vocab.ts](../app/src/core/vocab.ts) | `#/vocab` |
 | `practice-hub` | [PracticeHub](../app/src/ui/screens/PracticeHub.tsx): pick any unlocked skill | `#/practice-hub` |
 | `tests` | [Tests](../app/src/ui/screens/Tests.tsx): start a test, see test history | `#/tests` |
 | `progress` | [Progress](../app/src/ui/screens/Progress.tsx): totals, 14-day chart, badges, mastery by subject | `#/progress` |

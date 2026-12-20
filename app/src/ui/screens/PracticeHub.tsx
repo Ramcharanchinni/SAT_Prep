@@ -17,6 +17,12 @@ export function PracticeHub() {
           <button className="primary" disabled={!due} onClick={() => go({ name: 'session', kind: 'review' })}>{due ? `Review ${due} due` : 'Nothing due'}</button>
         </div>
       </Card>
+      <Card>
+        <div className="row between wrap gap">
+          <div className="stack"><h2><Icon name="book" /> Vocabulary</h2><p className="muted small">Study cards and fill-the-blank quizzes for the words Reading and Writing passages lean on.</p></div>
+          <button className="secondary" onClick={() => go({ name: 'vocab' })}>Open vocabulary</button>
+        </div>
+      </Card>
       {(['math', 'rw'] as const).map((sec) => (
         <Card key={sec}>
           <h2><Icon name={sec === 'math' ? 'ruler' : 'book'} /> {sec === 'math' ? 'Math' : 'Reading & Writing'}</h2>

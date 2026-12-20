@@ -51,6 +51,16 @@ describe('screens render', () => {
   it('home shows the walkthrough on first run only', async () => {
     expect(await render('#/home', seed(false))).toContain('How SAT Ascend works');
   });
+  it('vocabulary: the section lists its eight sets, and Courses and Practice link to it', async () => {
+    const html = await render('#/vocab', { ...seed(), vocab: { candid: 2, wry: 1 } });
+    expect(html).toContain('Vocabulary');
+    expect(html).toContain('Tone and attitude');
+    expect(html).toContain('Familiar words, unfamiliar meanings');
+    expect(html).toContain('Mixed quiz');
+    expect(html).toMatch(/1<!-- --> of <!-- -->80<!-- --> words known/);
+    expect(await render('#/courses', seed())).toContain('Open vocabulary');
+    expect(await render('#/practice-hub', seed())).toContain('Open vocabulary');
+  });
   it('course, practice, tests, settings', async () => {
     expect(await render('#/course', seed())).toContain('Course map');
     expect(await render('#/practice-hub', seed())).toContain('Spaced review');

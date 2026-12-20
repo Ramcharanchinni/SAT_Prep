@@ -532,6 +532,22 @@ input[type='range']::-moz-range-thumb { width: 24px; height: 24px; border: 2px s
 .tile.cur { box-shadow: 0 4px 0 var(--brand); }
 .tile:disabled { opacity: 1; }
 .lab-tiles.compact .tile { min-height: var(--control-sm); padding: 4px var(--s3); box-shadow: 0 3px 0 var(--edge); }
+/* Vocabulary: study cards and fill-the-blank quizzes. */
+.vocab-entry { margin-top: var(--s4); padding-top: var(--s4); border-top: 2px dashed var(--edge); }
+.vocab-entry .stack { flex: 1 1 320px; }
+.vocab-total { flex: 1 1 280px; }
+.vocab-card { display: flex; flex-direction: column; gap: var(--s4); }
+.vocab-word { font: 800 clamp(2rem, 7vw, 3.2rem)/1.05 var(--display); letter-spacing: .02em; overflow-wrap: anywhere; }
+.vocab-meaning { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.vocab-back { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) var(--s4); border: 2px dashed var(--edge); border-radius: var(--r-md); background: var(--tint-accent); }
+.vocab-sentence { margin: 0; font-size: 1.1rem; line-height: 1.6; }
+.vocab-gap { display: inline-block; width: 5.5em; height: 1.1em; margin: 0 2px; border-bottom: 3px solid var(--ink); vertical-align: baseline; }
+.vocab-fill { padding: 0 4px; border-bottom: 3px solid var(--good); background: var(--tint-good); }
+.vocab-dots { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.vocab-dots .tile { min-height: var(--control-sm); padding: 4px var(--s3); box-shadow: 0 3px 0 var(--edge); }
+.vocab-list { display: flex; flex-direction: column; gap: var(--s2); margin: var(--s3) 0; }
+.vocab-list dt { font-weight: 800; }
+.vocab-list dd { margin: 0; }
 .lab-verdict { display: flex; align-items: flex-start; gap: var(--s2); margin: 0; padding: var(--s2) var(--s3); border: 2px solid var(--good); border-radius: var(--r-md); background: var(--tint-good); }
 .lab-verdict.no { border-color: var(--bad); background: var(--tint-bad); }
 .lab-verdict .icon { margin-top: 3px; }

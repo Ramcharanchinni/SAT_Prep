@@ -23,6 +23,7 @@ export function defaultState(): AppState {
     studyLog: {},
     lessonsDone: [],
     firstTries: {},
+    vocab: {},
     settings: { breakEveryMinutes: 25, lateNightReminder: true, tourSeen: false, largeText: false, theme: DEFAULT_THEME, syncEnabled: false },
   };
 }
@@ -43,8 +44,18 @@ export function migrate(raw: unknown): AppState {
     studyLog: s.studyLog ?? {},
     lessonsDone: Array.isArray(s.lessonsDone) ? [...new Set(s.lessonsDone.filter((x): x is string => typeof x === 'string'))].slice(0, 500) : [],
     firstTries: firstTriesOf(s),
+    vocab: vocabOf(s),
     schemaVersion: SCHEMA_VERSION,
   };
+}
+
+/** The vocabulary record of a save, with anything that is not a small whole number left out. */
+function vocabOf(s: Partial<AppState>): Record<string, number> {
+  const kept: Record<string, number> = {};
+  const saved = s.vocab;
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return kept;
+  for (const [word, run] of Object.entries(saved).slice(0, 2000)) if (Number.isInteger(run) && run >= 0 && run <= 5 && word.length <= 40) kept[word] = run;
+  return kept;
 }
 
 /** The first-try record of a save. A save from before these were kept gets them from its answer log. */

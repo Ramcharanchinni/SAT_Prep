@@ -9,6 +9,7 @@ import { Course } from './screens/Course';
 import { Courses } from './screens/Courses';
 import { Subject } from './screens/Subject';
 import { Lesson } from './screens/Lesson';
+import { Vocab } from './screens/Vocab';
 import { Session } from './screens/Session';
 import { PracticeHub } from './screens/PracticeHub';
 import { Tests } from './screens/Tests';
@@ -44,6 +45,7 @@ export function App() {
     case 'course': view = <Course />; break;
     // Keyed by skill: a lesson opened from another lesson's address starts at its own first step.
     case 'lesson': view = <Lesson key={route.skillId} skillId={route.skillId} />; break;
+    case 'vocab': view = <Vocab />; break;
     case 'practice-hub': view = <PracticeHub />; break;
     case 'session': view = <Session key={routeKey} kind={route.kind} skillId={route.skillId} stage={route.stage} domainId={route.domainId} />; break;
     case 'tests': view = <Tests />; break;
@@ -51,7 +53,7 @@ export function App() {
     case 'progress': view = <Progress />; break;
     case 'settings': view = <Settings />; break;
   }
-  const active = route.name === 'lesson' || route.name === 'subject' || route.name === 'course' ? 'courses' : route.name;
+  const active = route.name === 'lesson' || route.name === 'subject' || route.name === 'course' || route.name === 'vocab' ? 'courses' : route.name;
   return (
     <Shell focus={focus}>
       {!focus && (

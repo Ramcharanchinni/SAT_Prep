@@ -314,6 +314,17 @@ Rules for lab content:
 
 `npm test` checks that every maths task can be reached with its own sliders and is not already done when the lab opens, and that the word labs' content is complete. It cannot check that a verdict is right: have someone else read new lab content before it ships.
 
+### Vocabulary
+
+The vocabulary section is [content/vocab.ts](../app/src/content/vocab.ts): sets of ten words, each with a part of speech, a plain meaning, and one sentence with a blank.
+
+- **The sentence must give the meaning away.** Write it so that a student who has never seen the word could still choose it from the context, as in a Words in Context question.
+- **The word fits exactly as written.** No ending is added, so use the base form of a verb ("began to ___", "could ___").
+- **No "a" or "an" straight before the blank.** It would rule choices in or out by their first letter.
+- **One defensible answer.** The wrong choices are other words of the same part of speech, drawn at random. If another word in the file could also fill a blank, list the two together in `VOCAB_NEAR` and they will never be offered against each other.
+
+`npm test` checks the shape of every entry and that every word can get four valid choices. It cannot judge meaning: have someone else read new words, and check each new sentence against every other word of the same part of speech.
+
 ### Tables in a passage
 
 Write a table as lines of cells separated by ` | `, with the heading row first and, if you like, a title on the line above:

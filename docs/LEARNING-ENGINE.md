@@ -359,6 +359,15 @@ A module's status is the first of these that applies: *Locked* (its stage is not
 
 **Priority subjects.** Each course gets a score of `exam weight × (1 − average mastery)`: how much of the test it is worth, times how much the student still has to gain. The top three that are not fully mastered are shown first, with the reason in a sentence. The order changes as the student practises.
 
+### Vocabulary
+
+Source: [vocab.ts](../app/src/core/vocab.ts). The vocabulary section stands beside the Reading and Writing courses and keeps its own record, `vocab`, in the saved state.
+
+- A quiz has **10** words. Each shows a sentence with a blank and four choices: the word and three others of the same part of speech, never a near-synonym of the answer.
+- Words not yet known come first, in a fresh order each time.
+- A word is **known** after **2** right answers in a row. A miss starts the count again.
+- Quiz time counts toward the day's study minutes and the streak. Vocabulary answers do not touch skill ratings, the review queue or the score estimate: those are built from SAT-style questions only.
+
 ## 10. Badges, quests, rank and celebrations
 
 Source: [badges.ts](../app/src/core/badges.ts), [celebrate.ts](../app/src/core/celebrate.ts).

@@ -153,5 +153,7 @@ export interface AppState {
    * for right with hints. The score estimate is built from this alone. Absent in older saves.
    */
   firstTries?: Record<string, number>;
+  /** Vocabulary: for each word, how many times in a row it has been picked correctly in a quiz. Absent in older saves. */
+  vocab?: Record<string, number>;
   settings: Settings;
 }

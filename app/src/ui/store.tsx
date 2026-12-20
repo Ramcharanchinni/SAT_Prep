@@ -19,6 +19,7 @@ export type Route =
   | { name: 'subject'; domainId: string }
   | { name: 'course' }
   | { name: 'lesson'; skillId: string }
+  | { name: 'vocab' }
   | { name: 'practice-hub' }
   | { name: 'session'; kind: 'practice' | 'review' | 'checkpoint' | 'diagnostic' | 'course'; skillId?: string; stage?: number; domainId?: string }
   | { name: 'tests' }
@@ -34,7 +35,7 @@ export type Route =
 const GUARD = { satAscendGuard: true };
 const isFocus = (r: Route) => r.name === 'session' || r.name === 'mock';
 let staleGuardChecked = false;
-const PLAIN = ['home', 'courses', 'course', 'practice-hub', 'tests', 'progress', 'settings'] as const;
+const PLAIN = ['home', 'courses', 'course', 'vocab', 'practice-hub', 'tests', 'progress', 'settings'] as const;
 
 export function routeToHash(r: Route): string | null {
   if (r.name === 'lesson') return `#/lesson/${encodeURIComponent(r.skillId)}`;

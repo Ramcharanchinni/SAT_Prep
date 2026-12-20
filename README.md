@@ -19,6 +19,7 @@ This repository also holds **Classic SAT Prep** ([classic/](classic/)), a separa
 | --- | --- |
 | Course | Five stages, from *Foundations* (target 900–1050) to *Elite 1500+* (target 1450–1600). 27 skills across the 8 subject areas the digital SAT tests. |
 | Lessons | Every skill has a lesson taken one step at a time: overview, key ideas, strategy, a worked example revealed step by step, common traps, a 1500+ tip, and two real questions to answer before leaving. Twelve skills also have a hands-on *field lab*: sliders that move a line, a parabola, a circle or a triangle, a balance of mean and median, and tap-and-sort exercises for punctuation, transitions, agreement and reading. |
+| Vocabulary | 80 words that Reading and Writing passages and answer choices lean on, in eight sets. Study them as cards, then fill the blank in a sentence; a word is known after two right answers in a row. |
 | Practice | Short sets that adapt to the student's level, with hints, a reason for each wrong choice and a full explanation after every answer. |
 | Subject courses | The same skills grouped by subject, with the student's highest-value subjects ranked first. |
 | Tests | A short placement check, a 10-question checkpoint at the end of each stage (80% to pass), and timed two-module mini-tests that route to a harder or easier second module like the real exam. |
